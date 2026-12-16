@@ -54,6 +54,9 @@ backend/identity/   canonical crosswalk; confidence scores; review queue
 backend/jobs/       ingest / simulate / build / export / results; thread or RQ
 backend/api/        FastAPI routers; SSE job progress
 frontend/           Vite + React + TS + Tailwind; dark; tabular numerals
+                    responsive: width picks the layout (md/lg/xl), a coarse
+                    pointer picks the sizing (`touch:`). Anything on hover or a
+                    modifier key needs a touch path; see src/touch.tsx
 ```
 
 ## Weekly workflow

@@ -31,19 +31,19 @@ export default function Review() {
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-3 max-md:flex-wrap">
         <h1 className="eyebrow">Projection review</h1>
         {items.data && items.data.length > 0 && <Badge>{items.data.length} open</Badge>}
-        {msg && <span className="text-[11px] text-[var(--ink)]">{msg}</span>}
+        {msg && <span className="text-small text-[var(--ink)]">{msg}</span>}
       </div>
-      <div className="text-[11px] text-[var(--dim)] max-w-3xl">
+      <div className="text-small text-[var(--dim)] max-w-3xl">
         Slate players that no projection resolved to — rookies, mid-week signings,
         source name variants. Each is listed with the unmatched FantasyPros records
         that could plausibly be the same person. Attaching one writes the projection
         onto the current pool immediately and remembers the mapping for future pulls.
       </div>
       {needsResim && (
-        <div className="panel px-3 py-2 text-[11px]">
+        <div className="panel px-3 py-2 text-small">
           Projections changed — re-run <span className="text-[var(--ink)]">Simulate</span> on
           the slate overview so floors and ceilings reflect the new lines.
         </div>
@@ -52,7 +52,7 @@ export default function Review() {
       <div className="panel divide-y divide-[var(--line)]">
         {items.data?.map((it) => (
           <div key={it.id} className="px-4 py-3">
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-x-3 gap-y-1 max-md:flex-wrap">
               <span className="font-bold">{it.raw_name}</span>
               <span className="text-[var(--dim)] num">{it.raw_team} {it.raw_position}</span>
               {it.salary != null && <span className="num text-[var(--dim)]">{money(it.salary)}</span>}
@@ -61,7 +61,7 @@ export default function Review() {
               </span>
             </div>
             {it.candidates.length === 0 ? (
-              <div className="text-[11px] text-[var(--mute)] mt-1">
+              <div className="text-small text-[var(--mute)] mt-1">
                 No plausible FantasyPros record on this team — likely genuinely absent
                 from the projection set.
               </div>

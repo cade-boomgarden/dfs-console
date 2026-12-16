@@ -98,9 +98,9 @@ export default function Builds() {
 
   return (
     <div className="space-y-6">
-      <section className="panel p-4 space-y-3">
+      <section className="panel p-3 md:p-4 space-y-3">
         <h2 className="eyebrow">New build — Stage A skeleton-seeded, Stage B top-N unique</h2>
-        <div className="grid grid-cols-4 md:grid-cols-7 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-3 items-end [&_input]:w-full">
           <Field label="Lineups"><input type="number" value={cfg.n_lineups} onChange={set("n_lineups")} /></Field>
           <Field label="Candidates"><input type="number" value={cfg.n_candidates} onChange={set("n_candidates")} /></Field>
           <Field label="Sim block"><input type="number" value={cfg.sim_block} onChange={set("sim_block")} /></Field>
@@ -117,36 +117,36 @@ export default function Builds() {
             : <ShapeAllocation value={shapes} onChange={setShapes} />}
           {!showdown && (
           <div className="mt-3 flex items-end gap-4 flex-wrap">
-            <div className="flex items-end gap-2">
-              <span className="eyebrow pb-1">Max per position</span>
+            <div className="flex items-end gap-2 max-md:flex-wrap">
+              <span className="eyebrow pb-1 max-md:w-full">Max per position</span>
               {(["RB", "WR", "TE"] as const).map((p) => (
                 <label key={p} className="flex flex-col gap-0.5">
-                  <span className="text-[10px] text-[var(--dim)] text-center">{p}</span>
+                  <span className="text-mini text-[var(--dim)] text-center">{p}</span>
                   <input type="number" min={1} max={5} className="w-14 text-right"
                     value={posLimits[p]} placeholder="—"
                     onChange={(e) => setPosLimits({ ...posLimits, [p]: e.target.value === "" ? "" : Number(e.target.value) })} />
                 </label>
               ))}
-              <span className="text-[10px] text-[var(--dim)] pb-1 max-w-xs">
+              <span className="text-mini text-[var(--dim)] pb-1 max-w-xs">
                 caps the FLEX. TE=1 forbids a TE in FLEX; blank leaves the slot open
               </span>
             </div>
           </div>
           )}
-          <div className="mt-2 flex items-center gap-2">
+          <div className="mt-2 flex items-center gap-2 max-md:flex-wrap">
             {!showdown && (<>
             <span className="eyebrow">DST with QB</span>
             <input type="number" step={0.05} min={0} className="w-20"
               value={dstWithQb} onChange={(e) => setDstWithQb(Number(e.target.value))} />
-            <span className="text-[10px] text-[var(--dim)]">
+            <span className="text-mini text-[var(--dim)] max-md:flex-1 max-md:min-w-[12rem]">
               multiplier applied when the DST is the QB's own team — 0 excludes it
             </span>
             </>)}
-            <span className="ml-auto flex items-center gap-2">
+            <span className="ml-auto flex items-center gap-2 max-md:w-full min-w-0">
               <span className="eyebrow">Contest</span>
               <select value={contestId ?? ""}
                 onChange={(e) => setContestId(e.target.value ? Number(e.target.value) : null)}
-                className="px-1 py-0.5 text-[11px]">
+                className="px-1 py-0.5 text-small max-md:flex-1 min-w-0">
                 <option value="">— none (tail-mass basis) —</option>
                 {contests.data?.filter((c) => c.has_payout_curve).map((c) => (
                   <option key={c.id} value={c.id}>{c.name || c.contest_key}</option>
@@ -165,22 +165,22 @@ export default function Builds() {
           />
         </div>
 
-        <div className="flex items-end gap-3">
+        <div className="flex items-end gap-3 max-md:flex-wrap">
           <Field label="Label"><input value={cfg.label} onChange={set("label")}
-            placeholder={showdown ? "Monday showdown 150-max" : "Sunday main 150-max"} className="w-64" /></Field>
+            placeholder={showdown ? "Monday showdown 150-max" : "Sunday main 150-max"} className="w-64 max-w-full" /></Field>
           <Btn kind="primary" onClick={run} disabled={!pv?.has_sims || (job !== null && job.status === "running")}>
             Run build
           </Btn>
-          {!pv?.has_sims && <span className="text-[11px] text-[var(--amber)]">Sims matrix required — see Overview.</span>}
+          {!pv?.has_sims && <span className="text-small text-[var(--amber)]">Sims matrix required — see Overview.</span>}
         </div>
         <div className="border-t hairline pt-3 space-y-2">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="eyebrow">Block sweep</span>
-            <span className="text-[10px] text-[var(--dim)]">
+            <span className="text-mini text-[var(--dim)]">
               the 1g tradeoff, measured — same build at several sim-block widths; wider blocks
               sharpen the objective but narrow structural spread
             </span>
-            <input className="w-36 text-[11px]" value={sweepBlocks}
+            <input className="w-36 text-small" value={sweepBlocks}
               onChange={(e) => setSweepBlocks(e.target.value)} />
             <Btn onClick={runSweep}
               disabled={!pv?.has_sims || (sweepJob !== null && sweepJob.status === "running")}>
@@ -191,9 +191,9 @@ export default function Builds() {
             <Progress value={sweepJob.progress} message={`${sweepJob.status} — ${sweepJob.message}`} />
           )}
           {sweepJob?.status === "done" && Array.isArray(sweepJob.result.widths) && (
-            <table className="text-[11px]">
+            <div className="overflow-x-auto"><table className="text-small">
               <thead>
-                <tr className="text-[9px] uppercase tracking-wider text-[var(--dim)]">
+                <tr className="text-micro uppercase tracking-wider text-[var(--dim)]">
                   {["block", "candidates", "N eff", "random", "ratio", "pool N eff",
                     sweepJob.result.selection_basis === "expected_payout" ? "EV$/lineup" : "mean pts"]
                     .map((h) => <th key={h} className="px-2 py-1 text-right first:text-left">{h}</th>)}
@@ -212,7 +212,7 @@ export default function Builds() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
           )}
         </div>
 
@@ -233,7 +233,7 @@ export default function Builds() {
               )}
             </div>
             {job.result.shape_mix != null && (
-              <div className="text-[11px] text-[var(--dim)]">
+              <div className="text-small text-[var(--dim)]">
                 delivered:{" "}
                 {Object.entries(job.result.shape_mix as Record<string, number>)
                   .sort((a, b) => b[1] - a[1])
@@ -249,7 +249,7 @@ export default function Builds() {
         <div className="panel divide-y divide-[var(--line)]">
           {sets.data?.map((s) => (
             <Link key={s.id} to={`/slate/${slateId}/sets/${s.id}`}
-              className="flex items-center gap-3 px-4 py-2.5 hover:bg-[var(--raised)]">
+              className="flex items-center gap-3 max-md:flex-wrap max-md:gap-y-1 px-4 py-2.5 hover:bg-[var(--raised)]">
               <span className="num text-[var(--dim)]">#{s.id}</span>
               <span className="font-medium">{s.label || s.kind}</span>
               <Badge>{s.kind}</Badge>
@@ -261,7 +261,7 @@ export default function Builds() {
               )}
               {s.n_eff_flag && <Badge tone="down">lookalikes</Badge>}
               {s.stale_pool && <Badge tone="amber">built on data that has since changed</Badge>}
-              <span className="ml-auto text-[11px] text-[var(--dim)]">{s.created_at.slice(0, 19)}</span>
+              <span className="ml-auto text-small text-[var(--dim)]">{s.created_at.slice(0, 19)}</span>
             </Link>
           ))}
           {sets.data?.length === 0 && <div className="px-4 py-6 text-[var(--dim)]">No lineup sets yet.</div>}

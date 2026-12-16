@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useParams } from "react-router-dom";
 import { api, Job, watchJob } from "../api";
 import { Badge, Btn, Field, money, num, Progress } from "../ui";
+import { nameInput, usePhone } from "../touch";
 import OptimalsShowdown from "./OptimalsShowdown";
 
 /** Construction optimals: the top X lineups for each roster construction
@@ -72,6 +73,23 @@ function Chip({ on, onClick, children, title }: {
 
 function toggle<T>(list: T[], v: T): T[] {
   return list.includes(v) ? list.filter((x) => x !== v) : [...list, v];
+}
+
+/** What was built: the construction, then the roster in slot order. */
+function Build({ lu, doc }: { lu: Row; doc: Doc }) {
+  return (
+    <>
+      <div className="text-[12px] touch:text-[13px]">{lu.description}</div>
+      <div className="text-small text-[var(--dim)]">
+        {lu.ids.map((i, k) => (
+          <span key={i}>
+            {k > 0 && " · "}
+            <span className="text-[var(--mute)]">{lu.slots[k]}</span> {doc.players[i]?.name}
+          </span>
+        ))}
+      </div>
+    </>
+  );
 }
 
 export default function Optimals() {
@@ -155,6 +173,7 @@ export default function Optimals() {
   const [sort, setSort] = useState<SortKey>("projection");
   const [desc, setDesc] = useState(true);
   const [shown, setShown] = useState(PAGE);
+  const phone = usePhone();
 
   const doc = data.data;
   const rows = useMemo(() => {
@@ -185,7 +204,7 @@ export default function Optimals() {
   const Th = ({ k, children, title }: { k?: SortKey; children: React.ReactNode; title?: string }) => (
     <th title={title}
       onClick={k ? () => { sort === k ? setDesc(!desc) : (setSort(k), setDesc(true)); } : undefined}
-      className={`px-2 py-1.5 text-left text-[10px] uppercase tracking-wider text-[var(--dim)] whitespace-nowrap
+      className={`px-2 py-1.5 text-left text-mini uppercase tracking-wider text-[var(--dim)] whitespace-nowrap
         ${k ? "cursor-pointer select-none hover:text-[var(--ink)]" : ""}`}>
       {children}{k && sort === k ? (desc ? " ↓" : " ↑") : ""}
     </th>
@@ -202,7 +221,7 @@ export default function Optimals() {
     <div className="space-y-4">
       <div className="flex items-center gap-3 flex-wrap">
         <h1 className="text-lg font-semibold">Construction optimals</h1>
-        <span className="text-[11px] text-[var(--dim)]">
+        <span className="text-small text-[var(--dim)]">
           Top lineups per roster construction, under mean, median and ceiling. A read on what
           optimizers surface, not entries.
         </span>
@@ -227,10 +246,10 @@ export default function Optimals() {
         </div>
       )}
       {job?.status === "cancelled" && (
-        <div className="text-[11px] text-[var(--dim)]">Run cancelled. The previous results are unchanged.</div>
+        <div className="text-small text-[var(--dim)]">Run cancelled. The previous results are unchanged.</div>
       )}
       {job?.status === "failed" && (
-        <div className="panel px-3 py-2 text-[11px] whitespace-pre-wrap">
+        <div className="panel px-3 py-2 text-small whitespace-pre-wrap">
           Run failed: {job.message.trim().split("\n").slice(-1)[0]}
         </div>
       )}
@@ -241,11 +260,11 @@ export default function Optimals() {
           <div>
             <div className="flex items-center gap-3 mb-1.5">
               <span className="eyebrow">Quarterbacks ({selectedQbs.length})</span>
-              <button type="button" className="text-[10px] text-[var(--dim)] hover:text-[var(--ink)]"
+              <button type="button" className="text-mini text-[var(--dim)] hover:text-[var(--ink)]"
                 onClick={() => setQbIds(starters)}>starters</button>
-              <button type="button" className="text-[10px] text-[var(--dim)] hover:text-[var(--ink)]"
+              <button type="button" className="text-mini text-[var(--dim)] hover:text-[var(--ink)]"
                 onClick={() => setQbIds(o.qbs.map((q) => q.id))}>all</button>
-              <button type="button" className="text-[10px] text-[var(--dim)] hover:text-[var(--ink)]"
+              <button type="button" className="text-mini text-[var(--dim)] hover:text-[var(--ink)]"
                 onClick={() => setQbIds([])}>none</button>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-1.5">
@@ -263,10 +282,10 @@ export default function Optimals() {
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-6">
+          <div className="flex flex-wrap gap-6 max-md:gap-4">
             <div>
               <div className="eyebrow mb-1.5" title="QB-team RB/WR/TE rostered with the QB, exact count">Stack</div>
-              <div className="flex gap-1">
+              <div className="flex flex-wrap gap-1">
                 {STACKS.map(([v, l]) => (
                   <Chip key={v} on={teammates.includes(v)} onClick={() => setTeammates(toggle(teammates, v))}>
                     {l}
@@ -276,7 +295,7 @@ export default function Optimals() {
             </div>
             <div>
               <div className="eyebrow mb-1.5" title="Opposing RB/WR/TE from the QB's game, exact count">Bringbacks</div>
-              <div className="flex gap-1">
+              <div className="flex flex-wrap gap-1">
                 {[0, 1, 2].map((v) => (
                   <Chip key={v} on={bringbacks.includes(v)} onClick={() => setBringbacks(toggle(bringbacks, v))}>
                     {v}
@@ -286,7 +305,7 @@ export default function Optimals() {
             </div>
             <div>
               <div className="eyebrow mb-1.5">DST with QB</div>
-              <div className="flex gap-1">
+              <div className="flex flex-wrap gap-1">
                 {[false, true].map((v) => (
                   <Chip key={String(v)} on={dst.includes(v)} onClick={() => setDst(toggle(dst, v))}>
                     {v ? "Yes" : "No"}
@@ -299,7 +318,7 @@ export default function Optimals() {
                 title="Bands on within-lineup salary SD, set per slate from 200 near-optimal reference lineups (20th and 80th percentiles)">
                 Salary shape
               </div>
-              <div className="flex gap-1">
+              <div className="flex flex-wrap gap-1">
                 {SHAPES.map(([v, l]) => (
                   <Chip key={v} on={shapes.includes(v)} onClick={() => setShapes(toggle(shapes, v))}>
                     {l}
@@ -319,30 +338,30 @@ export default function Optimals() {
                 {[1, 2, 3, 4].map((v) => <option key={v} value={v}>{v}</option>)}
               </select>
             </Field>
-            <label className="flex items-center gap-2 text-xs pb-1">
+            <label className="flex items-center gap-2 text-xs pb-1 touch:min-h-10">
               <input type="checkbox" checked={useAdj} onChange={(e) => setUseAdj(e.target.checked)} />
               Use my Pool page adjustments and excludes
             </label>
-            <div className="ml-auto text-right">
+            <div className="ml-auto text-right max-md:w-full max-md:text-left">
               <div className="num text-xs">
                 {(cells * shapes.length).toLocaleString()} constructions × 3 objectives × {topX} ={" "}
                 <span className="text-[var(--ink)]">{solves.toLocaleString()}</span> solves
               </div>
-              <div className="text-[10px] text-[var(--dim)]">
+              <div className="text-mini text-[var(--dim)]">
                 {overCap ? `About ${Math.round(estSec / 60)} min, over the ${Math.round(o.max_seconds / 60)}-min cap. Narrow the selection or lower top X.`
                   : `About ${estSec < 90 ? `${Math.round(estSec)} s` : `${Math.round(estSec / 60)} min`}`}
               </div>
             </div>
             <Btn kind="primary" disabled={running || overCap || solves === 0} onClick={run}>Run</Btn>
           </div>
-          {runError && <div className="text-[11px]">{runError}</div>}
+          {runError && <div className="text-small">{runError}</div>}
         </section>
       )}
 
       {/* ---------------- results ---------------- */}
       {latest && res && (
         <section className="panel">
-          <div className="flex items-center gap-x-4 gap-y-1 px-3 py-2 border-b hairline flex-wrap text-[11px]">
+          <div className="flex items-center gap-x-4 gap-y-1 px-3 py-2 border-b hairline flex-wrap text-small">
             <span className="eyebrow">Last run</span>
             <span className="num text-[var(--dim)]">{latest.finished_at.slice(0, 16).replace("T", " ")}</span>
             {latest.stale && <Badge tone="amber">stale</Badge>}
@@ -369,7 +388,7 @@ export default function Optimals() {
           </div>
 
           {res.has_ownership === false && (
-            <div className="px-3 py-2 border-b hairline text-[11px] text-[var(--dim)]">
+            <div className="px-3 py-2 border-b hairline text-small text-[var(--dim)]">
               The pool had no ownership when this ran, so Own Σ and Own ∏ are empty. Run the ownership job, then run this again.
             </div>
           )}
@@ -380,9 +399,9 @@ export default function Optimals() {
 
           {doc && (
             <>
-              <div className="flex items-center gap-2 px-3 py-2 border-b hairline flex-wrap">
-                <input placeholder="Players (comma = all of)…" value={playerQ}
-                  onChange={(e) => setPlayerQ(e.target.value)} className="w-56" />
+              <div className="flex items-center gap-2 px-3 py-2 border-b hairline flex-wrap max-md:[&>select]:flex-1 max-md:[&>select]:min-w-[9rem]">
+                <input {...nameInput} placeholder="Players (comma = all of)…" value={playerQ}
+                  onChange={(e) => setPlayerQ(e.target.value)} className="w-56 max-md:w-full" />
                 <select value={objF} onChange={(e) => setObjF(e.target.value)} aria-label="Objective">
                   <option value="ALL">All objectives</option>
                   <option value="mean">Mean</option>
@@ -410,16 +429,16 @@ export default function Optimals() {
                   <option value="ALL">Any salary shape</option>
                   {SHAPES.filter(([v]) => v !== "any").map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                 </select>
-                <span className="ml-auto num text-[11px] text-[var(--dim)]">
+                <span className="ml-auto num text-small text-[var(--dim)]">
                   {rows.length.toLocaleString()} of {doc.lineups.length.toLocaleString()} · {usedInView} players
                 </span>
               </div>
 
-              <div className="overflow-auto max-h-[70vh]">
+              <div className="overflow-auto max-h-[70dvh]">
                 <table className="w-full">
-                  <thead className="sticky top-0 bg-[var(--panel)]">
+                  <thead className="sticky top-0 z-[2] bg-[var(--panel)]">
                     <tr className="border-b hairline">
-                      <Th>Build</Th>
+                      {!phone && <Th>Build</Th>}
                       <Th k="n_bringback">BB</Th>
                       <Th k="projection">Proj</Th>
                       <Th k="ceiling" title="p85 of the lineup's summed sims">Ceil</Th>
@@ -435,37 +454,34 @@ export default function Optimals() {
                   </thead>
                   <tbody>
                     {rows.slice(0, shown).map((lu) => (
-                      <tr key={lu.ids.join("-")} className="border-b hairline hover:bg-[var(--raised)] align-top">
-                        <td className="px-2 py-1.5 max-w-[560px]">
-                          <div className="text-[12px]">{lu.description}</div>
-                          <div className="text-[11px] text-[var(--dim)]">
-                            {lu.ids.map((i, k) => (
-                              <span key={i}>
-                                {k > 0 && " · "}
-                                <span className="text-[var(--mute)]">{lu.slots[k]}</span> {doc.players[i]?.name}
-                              </span>
-                            ))}
-                          </div>
-                        </td>
+                      <Fragment key={lu.ids.join("-")}>
+                      {phone && (
+                        <tr className="align-top"><td colSpan={9} className="px-2 pt-2">
+                          <div className="sticky left-2 w-[calc(100vw-3rem)]"><Build lu={lu} doc={doc} /></div>
+                        </td></tr>
+                      )}
+                      <tr className="border-b hairline hover:bg-[var(--raised)] align-top">
+                        {!phone && <td className="px-2 py-1.5 max-w-[560px]"><Build lu={lu} doc={doc} /></td>}
                         <td className="px-2 py-1.5 num">{lu.n_bringback}</td>
                         <td className="px-2 py-1.5 num">{num(lu.projection)}</td>
                         <td className="px-2 py-1.5 num">{num(lu.ceiling)}</td>
                         <td className="px-2 py-1.5 num text-[var(--dim)]">{num(lu.floor)}</td>
                         <td className="px-2 py-1.5 num">
                           {money(lu.salary)}
-                          <div className="text-[10px] text-[var(--dim)]">
+                          <div className="text-mini text-[var(--dim)]">
                             {SHAPE_LABEL[lu.shape]} · SD {money(lu.salary_sd)}
                           </div>
                         </td>
                         <td className="px-2 py-1.5 num">{num(lu.own_sum, 0)}%</td>
                         <td className="px-2 py-1.5 num">{num(lu.own_log_prod, 1)}</td>
-                        <td className="px-2 py-1.5 num text-[11px] whitespace-nowrap">
+                        <td className="px-2 py-1.5 num text-small whitespace-nowrap">
                           {lu.objectives.map((ob) => {
                             const best = Math.min(...lu.hits.filter((h) => h.o === ob).map((h) => h.r));
                             return <div key={ob}>{OBJ_SHORT[ob]} <span className="text-[var(--dim)]">#{best}</span></div>;
                           })}
                         </td>
                       </tr>
+                      </Fragment>
                     ))}
                   </tbody>
                 </table>
@@ -478,7 +494,7 @@ export default function Optimals() {
                 )}
               </div>
               {doc.infeasible.length > 0 && (
-                <details className="px-3 py-2 border-t hairline text-[11px] text-[var(--dim)]">
+                <details className="px-3 py-2 border-t hairline text-small text-[var(--dim)]">
                   <summary className="cursor-pointer">{doc.infeasible.length} constructions had no legal lineup</summary>
                   <ul className="mt-1 num">
                     {doc.infeasible.map((f) => {

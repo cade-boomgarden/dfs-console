@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api, SkeletonNeff, SkeletonStat, SkeletonStatsResponse } from "../api";
 import { Badge, num } from "../ui";
+import { BoxTap } from "../touch";
 
 /** Skeleton browser + allocation (requirements 6b, item 17).
  *
@@ -66,11 +67,11 @@ export function SkeletonBrowser({
   useEffect(() => { if (only) setOpen(only); }, [only]);
   if (!enabled) return null;
   if (stats.isError) {
-    return <div className="text-[11px] text-[var(--amber)]">
+    return <div className="text-small text-[var(--amber)]">
       Skeleton browser needs the sims matrix — run Simulate first.
     </div>;
   }
-  if (!stats.data) return <div className="text-[11px] text-[var(--dim)]">Enumerating skeletons…</div>;
+  if (!stats.data) return <div className="text-small text-[var(--dim)]">Enumerating skeletons…</div>;
 
   const byGame = new Map<string, SkeletonStat[]>();
   for (const sk of stats.data.skeletons) {
@@ -88,14 +89,14 @@ export function SkeletonBrowser({
     <div className="space-y-2">
       <div className="flex items-baseline gap-3 flex-wrap">
         <span className="eyebrow">Skeleton allocation</span>
-        <span className="text-[10px] text-[var(--dim)]">
+        <span className="text-mini text-[var(--dim)]">
           game emphasis multiplies the shape mix · 0 silences a game · basis:{" "}
           {stats.data.basis === "payout" ? "expected payout vs sampled field" : "tail mass (no field/contest)"}
         </span>
         <span className="ml-auto num text-sm">
           structural N<sub>eff</sub>{" "}
           <span className={pending ? "opacity-40" : ""}>{neff ? num(neff.n_eff) : "—"}</span>
-          {neff && <span className="text-[10px] text-[var(--dim)]"> · {neff.n_active} skeletons live</span>}
+          {neff && <span className="text-mini text-[var(--dim)]"> · {neff.n_active} skeletons live</span>}
         </span>
       </div>
 
@@ -108,18 +109,18 @@ export function SkeletonBrowser({
           return (
             <div key={g.game_id}>
               <div className="flex items-center gap-3 px-3 py-1.5">
-                <button type="button" className="text-left flex items-center gap-3 flex-1 hover:text-[var(--ink)]"
+                <button type="button" className="text-left flex items-center gap-3 max-md:flex-wrap max-md:gap-y-0 max-md:py-1 flex-1 min-w-0 hover:text-[var(--ink)]"
                   onClick={() => setOpen(open === g.game_id ? null : g.game_id)}>
                   <span className="num text-[var(--dim)] w-3">{open === g.game_id ? "−" : "+"}</span>
                   <span className="font-medium w-24">{g.away} @ {g.home}</span>
-                  <span className="num text-[11px] text-[var(--dim)] w-28">
+                  <span className="num text-small text-[var(--dim)] w-28">
                     {num(g.away_implied)} / {num(g.home_implied)} · {num(g.total)}
                   </span>
-                  {n > 0 && <span className="num text-[11px]">{n} lineups</span>}
+                  {n > 0 && <span className="num text-small">{n} lineups</span>}
                   {nExcluded > 0 && <Badge tone="amber">{nExcluded} excluded</Badge>}
                   {w === 0 && <Badge tone="down">silenced</Badge>}
                 </button>
-                <label className="flex items-center gap-1 text-[10px] text-[var(--dim)]">
+                <label className="flex items-center gap-1 text-mini text-[var(--dim)]">
                   ×
                   <input type="number" min={0} step={0.5} value={w}
                     onChange={(e) => setGw(g.game_id, Number(e.target.value))}
@@ -127,10 +128,10 @@ export function SkeletonBrowser({
                 </label>
               </div>
               {open === g.game_id && (
-                <table className="w-full text-[11px]">
+                <div className="overflow-x-auto"><table className="w-full text-small">
                   <thead>
-                    <tr className="text-[9px] uppercase tracking-wider text-[var(--dim)]">
-                      <th className="text-left px-3 py-1">skeleton</th>
+                    <tr className="text-micro uppercase tracking-wider text-[var(--dim)]">
+                      <th className="pin text-left px-3 py-1">skeleton</th>
                       <th className="text-right px-2">mean</th>
                       <th className="text-right px-2">ceil</th>
                       <th className="text-right px-2">own%</th>
@@ -149,11 +150,11 @@ export function SkeletonBrowser({
                         return (
                           <tr key={sk.key}
                             className={`border-t hairline ${ex ? "opacity-40" : c === 0 ? "opacity-60" : ""}`}>
-                            <td className="px-3 py-0.5 whitespace-nowrap">
+                            <td className="pin max-md:shadow-[inset_0_1px_0_var(--line)] px-3 py-0.5 whitespace-nowrap">
                               {sk.showdown ? (
                                 <>
                                   CPT {sk.cpt_team} · {sk.shape_key}
-                                  <span className="text-[9px] text-[var(--dim)] ml-1.5">
+                                  <span className="text-micro text-[var(--dim)] ml-1.5 max-sm:ml-0 max-sm:block">
                                     {sk.n_own} {sk.cpt_team} / {sk.n_opp} {sk.opponent}
                                   </span>
                                 </>
@@ -162,7 +163,7 @@ export function SkeletonBrowser({
                                   {sk.qb_team} {sk.n_teammates > 0 && `+${sk.n_teammates}`}
                                   {sk.n_bringback > 0 && ` vs ${sk.n_bringback}`}
                                   {sk.dst_with_qb && <span className="text-[var(--dim)]"> +DST</span>}
-                                  <span className="text-[9px] text-[var(--dim)] ml-1.5">
+                                  <span className="text-micro text-[var(--dim)] ml-1.5 max-sm:ml-0 max-sm:block">
                                     {sk.display.split(" ").slice(1).join(" ")}
                                   </span>
                                 </>
@@ -176,20 +177,20 @@ export function SkeletonBrowser({
                               {neff?.contributions[sk.key] != null ? num(neff.contributions[sk.key], 2) : "—"}
                             </td>
                             <td className="text-right px-3">
-                              <input type="checkbox" checked={ex} onChange={() => toggle(sk.key)} />
+                              <BoxTap><input type="checkbox" checked={ex} onChange={() => toggle(sk.key)} aria-label={`Exclude ${sk.display}`} /></BoxTap>
                             </td>
                           </tr>
                         );
                       })}
                   </tbody>
-                </table>
+                </table></div>
               )}
             </div>
           );
         })}
       </div>
       {neff && Object.keys(neff.by_shape).length > 0 && (
-        <div className="text-[10px] text-[var(--dim)]">
+        <div className="text-mini text-[var(--dim)]">
           expected mix:{" "}
           {Object.entries(neff.by_shape).sort((a, b) => b[1] - a[1])
             .map(([k, v]) => `${k} ${v}`).join(" · ")}

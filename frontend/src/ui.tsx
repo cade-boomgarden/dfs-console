@@ -12,7 +12,7 @@ export function Btn({ children, onClick, kind = "default", disabled, type = "but
   };
   return (
     <button type={type} disabled={disabled} onClick={onClick}
-      className={`px-3 py-1.5 rounded text-xs disabled:opacity-40 disabled:cursor-not-allowed ${styles[kind]}`}>
+      className={`px-3 py-1.5 rounded text-xs touch:text-[13px] disabled:opacity-40 disabled:cursor-not-allowed ${styles[kind]}`}>
       {children}
     </button>
   );
@@ -21,7 +21,7 @@ export function Btn({ children, onClick, kind = "default", disabled, type = "but
 export function Badge({ children, tone = "dim" }: { children: ReactNode; tone?: "dim" | "up" | "down" | "amber" }) {
   const c = { dim: "var(--dim)", up: "var(--up)", down: "var(--down)", amber: "var(--amber)" }[tone];
   return (
-    <span className="px-1.5 py-0.5 rounded text-[10px] uppercase tracking-wider border"
+    <span className="px-1.5 py-0.5 rounded text-mini uppercase tracking-wider border"
       style={{ color: c, borderColor: c }}>
       {children}
     </span>
@@ -60,9 +60,11 @@ export function distMaxDensity(
 }
 
 export function DistStrip({ histogram, edges, floor, median, ceiling, domain, yMax,
-                            width = 160, height = 26 }: {
+                            width = 160, height = 26, className = "" }: {
   histogram?: number[]; edges?: number[]; floor?: number; median?: number; ceiling?: number;
   domain?: [number, number]; yMax?: number; width?: number; height?: number;
+  /** e.g. w-full: the strip stretches sideways, line weights stay put */
+  className?: string;
 }) {
   if (!histogram || !histogram.length || !edges) return <span className="text-[var(--dim)]">—</span>;
   const [lo, hi] = domain ?? [edges[0], edges[edges.length - 1]];
@@ -72,7 +74,8 @@ export function DistStrip({ histogram, edges, floor, median, ceiling, domain, yM
   const max = yMax ?? Math.max(...histogram.map((c) => c / binW), 1);
   const pxW = (binW / span) * width;
   return (
-    <svg width={width} height={height} className="block">
+    <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none"
+      className={`block ${className}`}>
       {histogram.map((c, i) => {
         const h = ((c / binW) / max) * (height - 4);
         return (
@@ -84,13 +87,13 @@ export function DistStrip({ histogram, edges, floor, median, ceiling, domain, yM
           Dash pattern carries the distinction so nothing depends on hue. */}
       {floor !== undefined && (
         <line x1={x(floor)} x2={x(floor)} y1={0} y2={height}
-              stroke="var(--mute)" strokeWidth={1} strokeDasharray="2 2" />)}
+              stroke="var(--mute)" strokeWidth={1} vectorEffect="non-scaling-stroke" strokeDasharray="2 2" />)}
       {ceiling !== undefined && (
         <line x1={x(ceiling)} x2={x(ceiling)} y1={0} y2={height}
-              stroke="var(--ink)" strokeWidth={1} strokeDasharray="2 2" />)}
+              stroke="var(--ink)" strokeWidth={1} vectorEffect="non-scaling-stroke" strokeDasharray="2 2" />)}
       {median !== undefined && (
         <line x1={x(median)} x2={x(median)} y1={0} y2={height}
-              stroke="var(--accent)" strokeWidth={1.5} />)}
+              stroke="var(--accent)" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />)}
     </svg>
   );
 }
@@ -101,7 +104,7 @@ export function Progress({ value, message }: { value: number; message?: string }
       <div className="h-1.5 bg-[var(--raised)] rounded overflow-hidden">
         <div className="h-full bg-[var(--amber)] transition-all" style={{ width: `${Math.round(value * 100)}%` }} />
       </div>
-      {message && <div className="text-[11px] text-[var(--dim)]">{message}</div>}
+      {message && <div className="text-small text-[var(--dim)]">{message}</div>}
     </div>
   );
 }

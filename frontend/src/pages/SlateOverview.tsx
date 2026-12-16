@@ -38,9 +38,9 @@ function ScoreRow({ label, away, home, game, awayTip, homeTip, better = "high", 
     v === null || v === undefined ? "text-[var(--mute)]"
       : better === null || (better === "high" ? v >= 0 : v <= 0) ? "text-[var(--ink)]" : "text-[var(--dim)]";
   return (
-    <div className="grid grid-cols-[1fr_auto_1fr] items-baseline gap-2 num text-[11px]">
+    <div className="grid grid-cols-[1fr_auto_1fr] items-baseline gap-2 num text-small touch:[&>span]:py-1">
       <span className={tone(away)} title={awayTip}>{show(away)}</span>
-      <span className="text-[9px] uppercase tracking-wider text-[var(--dim)] font-[family-name:var(--font-ui)]">
+      <span className="text-micro uppercase tracking-wider text-[var(--dim)] font-[family-name:var(--font-ui)]">
         {label} <span className={`num ${tone(game)}`}>{show(game)}</span>
       </span>
       <span className={`text-right ${tone(home)}`} title={homeTip}>{show(home)}</span>
@@ -111,19 +111,19 @@ export default function SlateOverview() {
       {job && job.status !== "done" && <Progress value={job.progress} message={job.message} />}
 
       <section>
-        <div className="flex items-center gap-3 mb-2">
+        <div className="flex items-center gap-x-3 max-md:flex-wrap mb-2">
           <h2 className="eyebrow">Games — implied totals</h2>
           {!showdown && <div className="ml-auto flex items-center gap-1">
             <span className="eyebrow mr-1">Sort</span>
             {SORTS.map((o) => (
               <button key={o.key} onClick={() => setSort(o.key)} aria-pressed={sort === o.key}
-                className={`px-2 py-0.5 rounded text-[11px] ${sort === o.key ? "bg-[var(--raised)] text-[var(--ink)]" : "text-[var(--dim)] hover:text-[var(--ink)]"}`}>
+                className={`px-2 py-0.5 rounded text-small ${sort === o.key ? "bg-[var(--raised)] text-[var(--ink)]" : "text-[var(--dim)] hover:text-[var(--ink)]"}`}>
                 {o.label}
               </button>
             ))}
           </div>}
         </div>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+        <div className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-4 md:grid-cols-3 gap-2">
           {games.map((g) => (
             <div key={g.id} className="panel px-3 py-2">
               <div className="flex justify-between text-xs">
@@ -150,7 +150,7 @@ export default function SlateOverview() {
           {games.length === 0 && <div className="text-[var(--dim)]">No games — ingest first.</div>}
         </div>
         {games.length > 0 && !showdown && (
-          <div className="mt-2 text-[11px] text-[var(--dim)] max-w-3xl leading-snug">
+          <div className="mt-2 text-small text-[var(--dim)] max-w-3xl leading-snug">
             <span className="text-[var(--ink)]">Price</span> (higher = cheaper): points the core (QB, 2 RB, 3 WR, TE, DST)
             projects above what its salaries buy on this slate.{" "}
             <span className="text-[var(--ink)]">Vegas</span> (lower = Vegas likes the team more than the projections do):
@@ -158,8 +158,8 @@ export default function SlateOverview() {
             {median !== null && <>; slate median {signed(median)}</>}.{" "}
             <span className="text-[var(--ink)]">Conc</span>: the top two pass catchers' share of projected receiving
             yards; higher goes with more correlated QB stacks.{" "}
-            Game value: Price and Vegas sum both teams, Conc is the higher side. Emphasis marks the favourable direction.
-            Hover a number for the inputs.
+            Game value: Price and Vegas sum both teams, Conc is the higher side. Emphasis marks the favourable direction.{" "}
+            <span className="touch:hidden">Hover</span><span className="hidden touch:inline">Tap</span> a number for the inputs.
           </div>
         )}
       </section>
@@ -170,10 +170,10 @@ export default function SlateOverview() {
         <h2 className="eyebrow mb-2">Pool versions</h2>
         <div className="panel divide-y divide-[var(--line)]">
           {d.data.pool_versions.map((v) => (
-            <div key={v.id} className="flex items-center gap-3 px-4 py-2">
+            <div key={v.id} className="flex items-center gap-x-3 gap-y-1 max-md:flex-wrap px-4 py-2">
               <span className="num">v{v.id}</span>
               <span className="text-[var(--dim)]">{v.label}</span>
-              <span className="text-[var(--dim)] text-[11px]">{v.created_at.slice(0, 19)}</span>
+              <span className="text-[var(--dim)] text-small">{v.created_at.slice(0, 19)}</span>
               {v.is_current && <Badge tone="amber">current</Badge>}
               {v.has_sims
                 ? <Badge tone="up">{(v.n_sims ?? 0).toLocaleString()} sims</Badge>
@@ -204,14 +204,14 @@ function CaptainBoard({ players, hasSims }: { players: PoolPlayer[]; hasSims: bo
     .slice(0, 15);
   return (
     <section>
-      <div className="flex items-center gap-3 mb-2">
+      <div className="flex items-center gap-x-3 max-md:flex-wrap mb-2">
         <h2 className="eyebrow">Captain board</h2>
-        {!hasSims && <span className="text-[11px] text-[var(--dim)]">Ceilings appear after Simulate.</span>}
+        {!hasSims && <span className="text-small text-[var(--dim)]">Ceilings appear after Simulate.</span>}
         <div className="ml-auto flex items-center gap-1">
           <span className="eyebrow mr-1">Sort</span>
           {(["ceiling", "projection", "value"] as const).map((k) => (
             <button key={k} onClick={() => setBy(k)} aria-pressed={by === k}
-              className={`px-2 py-0.5 rounded text-[11px] ${by === k ? "bg-[var(--raised)] text-[var(--ink)]" : "text-[var(--dim)] hover:text-[var(--ink)]"}`}>
+              className={`px-2 py-0.5 rounded text-small ${by === k ? "bg-[var(--raised)] text-[var(--ink)]" : "text-[var(--dim)] hover:text-[var(--ink)]"}`}>
               {{ ceiling: "Ceil", projection: "Proj", value: "Value" }[k]}
             </button>
           ))}
@@ -222,14 +222,14 @@ function CaptainBoard({ players, hasSims }: { players: PoolPlayer[]; hasSims: bo
           <thead>
             <tr className="border-b hairline">
               {["Player", "Pos", "Tm", "CPT $", "CPT proj", "CPT ceil", "Pts/$1K", "CPT own%", "FLEX own%"].map((h) => (
-                <th key={h} className="px-2 py-1.5 text-left text-[10px] uppercase tracking-wider text-[var(--dim)]">{h}</th>
+                <th key={h} className={`${h === "Player" ? "pin" : ""} px-2 py-1.5 text-left text-mini uppercase tracking-wider text-[var(--dim)]`}>{h}</th>
               ))}
             </tr>
           </thead>
           <tbody>
             {rows.map(({ p, proj, ceil, value }) => (
               <tr key={p.player_id} className="border-b hairline">
-                <td className="px-2 py-1">{p.name}</td>
+                <td className="pin px-2 py-1 touch:py-2">{p.name}</td>
                 <td className="px-2 py-1 text-[var(--dim)]">{p.position}</td>
                 <td className="px-2 py-1">{p.team}</td>
                 <td className="px-2 py-1 num">{money(p.cpt_salary ?? 0)}</td>

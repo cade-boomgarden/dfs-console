@@ -80,17 +80,17 @@ export default function SalaryBackfill({ season, currentWeek }: { season: number
   const running = job?.status === "running" || job?.status === "queued";
 
   return (
-    <section className="panel p-4 space-y-3">
-      <div className="flex items-center gap-3">
+    <section className="panel p-3 md:p-4 space-y-3">
+      <div className="flex items-center gap-3 max-md:flex-wrap">
         <h2 className="eyebrow">Salary history · {season}</h2>
-        <div className="flex gap-1 ml-2">
+        <div className="flex gap-1 ml-2 max-md:ml-0 max-md:grid max-md:grid-cols-9 max-md:w-full">
           {Array.from({ length: 18 }, (_, i) => i + 1).map((w) => {
             const c = covered.get(w);
             const proj = c ? c.projected > 0 : false;
             return (
               <span key={w}
                 title={c ? `wk${w}: DG ${c.draft_group_id}, ${c.players} salaries, ${c.projected} projections (${c.source})` : `wk${w}: no salaries`}
-                className={`num text-[10px] w-6 text-center rounded py-0.5 border
+                className={`num text-mini w-6 max-md:w-auto touch:py-1.5 text-center rounded py-0.5 border
                   ${c && proj ? "border-[var(--dim)] text-[var(--ink)] bg-[var(--raised)]"
                     : c ? "border-[var(--dim)] text-[var(--dim)]"
                     : w <= currentWeek ? "border-dashed border-[var(--mute)] text-[var(--mute)]" : "border-transparent text-[var(--mute)]"}`}>
@@ -117,7 +117,7 @@ export default function SalaryBackfill({ season, currentWeek }: { season: number
           Fill projections{!weeks.trim() && unprojected.length ? ` (wk ${unprojected.join(",")})` : ""}
         </Btn>
       </div>
-      <div className="text-[11px] text-[var(--dim)] max-w-2xl">
+      <div className="text-small text-[var(--dim)] max-w-2xl">
         Filled weeks have salaries and projections, outlined weeks salaries only, dashed weeks neither.
         Leave Weeks blank to fill all the dashed weeks for {season}; projections come along. Fill
         projections pulls FantasyPros for outlined weeks, or for the weeks you enter, and also stores every
@@ -127,11 +127,11 @@ export default function SalaryBackfill({ season, currentWeek }: { season: number
         list. A draft group ID skips the search and needs exactly one week.
       </div>
       {job && running && <Progress value={job.progress} message={job.message} />}
-      {error && <pre className="text-[11px] whitespace-pre-wrap border-l-2 border-[var(--line)] pl-2">{error}</pre>}
+      {error && <pre className="text-small whitespace-pre-wrap border-l-2 border-[var(--line)] pl-2">{error}</pre>}
       {results.length > 0 && (
-        <table className="text-[11px] num">
+        <div className="overflow-x-auto"><table className="text-small num max-md:whitespace-nowrap">
           <thead>
-            <tr className="text-[9px] uppercase tracking-wider text-[var(--dim)]">
+            <tr className="text-micro uppercase tracking-wider text-[var(--dim)]">
               {["Week", "Sunday", "Draft group", "Games", "Shape", "Salaries", "Projected", "Probes", "Other candidates"].map((h) =>
                 <th key={h} className="text-left font-normal pr-4 pb-1">{h}</th>)}
             </tr>
@@ -162,7 +162,7 @@ export default function SalaryBackfill({ season, currentWeek }: { season: number
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       )}
     </section>
   );

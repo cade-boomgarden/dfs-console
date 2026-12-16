@@ -1,4 +1,4 @@
-import { ReactNode, useRef, useState } from "react";
+import { ReactNode, useEffect, useRef, useState } from "react";
 
 /** One series on a shared week axis. `line` draws a 2px line with 8px dots;
  *  `bar` draws thin bars from zero; `tick` draws a short horizontal mark per
@@ -12,7 +12,8 @@ export interface WeekSeries {
 /** Small-multiple chart over NFL weeks. One y-axis per chart, by rule:
  *  salary and points are separate charts on the same x-axis, never a dual
  *  axis. Hovering anywhere in a week's column shows a crosshair and a tooltip
- *  with every series at that week plus `extra(week)`. */
+ *  with every series at that week plus `extra(week)`. On touch, tap or slide
+ *  along the chart; the readout stays until you tap elsewhere. */
 /** Smallest "nice" number >= v (1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8 x 10^k). */
 function niceCeil(v: number): number {
   if (v <= 0) return 0;
@@ -33,7 +34,7 @@ export function WeekChart({ weeks, series, format, height = 96, yZero = true,
 }) {
   const W = 640, padL = 44, padR = 8, padT = 6, padB = 18;
   const ref = useRef<SVGSVGElement>(null);
-  const [hover, setHover] = useState<{ week: number; x: number } | null>(null);
+  const [hover, setHover] = useState<{ week: number; x: number; w: number } | null>(null);
 
   const vals = series.flatMap((s) => weeks.map((w) => s.values.get(w))).filter(
     (v): v is number => v !== null && v !== undefined && Number.isFinite(v));
@@ -55,12 +56,19 @@ export function WeekChart({ weeks, series, format, height = 96, yZero = true,
   const y = (v: number) => padT + (1 - (v - lo) / (hi - lo || 1)) * (height - padT - padB);
   const ticks = [lo, (lo + hi) / 2, hi];
 
-  const onMove = (e: React.MouseEvent<SVGSVGElement>) => {
+  useEffect(() => {
+    if (!hover) return;
+    const away = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node)) setHover(null); };
+    document.addEventListener("pointerdown", away);
+    return () => document.removeEventListener("pointerdown", away);
+  }, [hover]);
+
+  const onMove = (e: React.PointerEvent<SVGSVGElement>) => {
     const r = ref.current!.getBoundingClientRect();
     const px = ((e.clientX - r.left) / r.width) * W;
     const i = Math.floor((px - padL) / band);
     if (i < 0 || i >= n) { setHover(null); return; }
-    setHover({ week: weeks[i], x: ((x(i)) / W) * r.width });
+    setHover({ week: weeks[i], x: ((x(i)) / W) * r.width, w: r.width });
   };
 
   const bars = series.filter((s) => s.kind === "bar");
@@ -72,7 +80,7 @@ export function WeekChart({ weeks, series, format, height = 96, yZero = true,
         <div className="flex items-baseline gap-3 mb-1">
           {title && <span className="eyebrow">{title}</span>}
           {legend && series.length > 1 && (
-            <span className="ml-auto flex gap-3 text-[10px] text-[var(--dim)]">
+            <span className="ml-auto flex gap-3 text-mini text-[var(--dim)]">
               {series.map((s) => (
                 <span key={s.key} className="flex items-center gap-1">
                   <svg width={16} height={8}>
@@ -91,8 +99,9 @@ export function WeekChart({ weeks, series, format, height = 96, yZero = true,
         </div>
       )}
       <div className="relative">
-      <svg ref={ref} viewBox={`0 0 ${W} ${height}`} className="w-full block" style={{ height }}
-        preserveAspectRatio="none" onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
+      <svg ref={ref} viewBox={`0 0 ${W} ${height}`} className="w-full block touch-pan-y" style={{ height }}
+        preserveAspectRatio="none" onPointerDown={onMove} onPointerMove={onMove}
+        onPointerLeave={(e) => { if (e.pointerType === "mouse") setHover(null); }}>
         {ticks.map((t, i) => (
           <g key={i}>
             <line x1={padL} x2={W - padR} y1={y(t)} y2={y(t)} stroke="var(--line)" strokeWidth={1}
@@ -148,17 +157,20 @@ export function WeekChart({ weeks, series, format, height = 96, yZero = true,
             style={{ left: `${(x(i) / W) * 100}%`, top: y(v) }} />;
         }))}
         {ticks.map((t, i) => (
-          <span key={i} className="absolute left-0 -mt-1.5 num text-[9px] text-[var(--mute)]"
+          <span key={i} className="absolute left-0 -mt-1.5 num text-micro text-[var(--mute)]"
             style={{ top: y(t) }}>{format(t)}</span>
         ))}
         {weeks.map((w, i) => (
-          <span key={w} className="absolute bottom-0 -translate-x-1/2 num text-[9px] text-[var(--mute)]"
+          <span key={w} className="absolute bottom-0 -translate-x-1/2 num text-micro text-[var(--mute)]"
             style={{ left: `${(x(i) / W) * 100}%` }}>{w}</span>
         ))}
       </div>
       {hover && (
-        <div className="absolute z-20 pointer-events-none panel shadow-xl shadow-black/50 px-2 py-1.5 text-[11px] num whitespace-nowrap"
-          style={{ left: hover.x + 12, top: 0, transform: hover.x > 420 ? "translateX(calc(-100% - 24px))" : undefined }}>
+        <div className="absolute z-20 pointer-events-none panel shadow-xl shadow-black/50 px-2 py-1.5 text-small num whitespace-nowrap"
+          style={hover.w < 480
+            // too narrow to sit beside the crosshair: use the far side
+            ? { top: 0, ...(hover.x > hover.w / 2 ? { left: 0 } : { right: 0 }) }
+            : { left: hover.x + 12, top: 0, transform: hover.x > 420 ? "translateX(calc(-100% - 24px))" : undefined }}>
           <div className="text-[var(--dim)] mb-0.5">Week {hover.week}</div>
           {series.map((s) => {
             const v = s.values.get(hover.week);

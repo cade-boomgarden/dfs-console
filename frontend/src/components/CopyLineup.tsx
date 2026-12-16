@@ -13,14 +13,14 @@ export function CopyLineup({ rows, disabled }: { rows: CopyRow[]; disabled?: boo
   const ref = useRef<HTMLDivElement>(null);
   const timer = useRef<number>();
 
-  // close the menu on any click outside it, or on Escape
+  // close the menu on any click or tap outside it, or on Escape
   useEffect(() => {
     if (!open) return;
-    const onDown = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
+    const onDown = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
-    document.addEventListener("mousedown", onDown);
+    document.addEventListener("pointerdown", onDown);
     document.addEventListener("keydown", onKey);
-    return () => { document.removeEventListener("mousedown", onDown); document.removeEventListener("keydown", onKey); };
+    return () => { document.removeEventListener("pointerdown", onDown); document.removeEventListener("keydown", onKey); };
   }, [open]);
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
@@ -35,13 +35,13 @@ export function CopyLineup({ rows, disabled }: { rows: CopyRow[]; disabled?: boo
   return (
     <div ref={ref} className="relative flex items-center gap-1">
       {status && (
-        <span className={`text-[10px] uppercase tracking-wider ${status === "Copied" ? "text-[var(--up)]" : "text-[var(--down)]"}`}>
+        <span className={`text-mini uppercase tracking-wider ${status === "Copied" ? "text-[var(--up)]" : "text-[var(--down)]"}`}>
           {status}
         </span>
       )}
       <button type="button" disabled={disabled} onClick={() => setOpen((o) => !o)}
         title="Copy lineup" aria-label="Copy lineup" aria-haspopup="menu" aria-expanded={open}
-        className="p-1 rounded text-[var(--dim)] hover:text-[var(--ink)] disabled:opacity-40 disabled:cursor-not-allowed">
+        className="inline-flex items-center justify-center p-1 rounded text-[var(--dim)] hover:text-[var(--ink)] disabled:opacity-40 disabled:cursor-not-allowed">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
           strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <rect x="9" y="9" width="13" height="13" rx="2" />
@@ -54,7 +54,7 @@ export function CopyLineup({ rows, disabled }: { rows: CopyRow[]; disabled?: boo
             <button key={o.key} role="menuitem" type="button" onClick={() => copy(o.key)} title={o.hint}
               className="w-full text-left px-3 py-1.5 text-xs hover:bg-[var(--raised)]">
               {o.label}
-              <div className="text-[10px] text-[var(--dim)]">{o.hint}</div>
+              <div className="text-mini text-[var(--dim)]">{o.hint}</div>
             </button>
           ))}
         </div>

@@ -38,10 +38,10 @@ const sk = (v: number) => `$${(v / 1000).toFixed(1)}k`;
 
 function Tile({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
-    <div className="panel px-3 py-2 min-w-[110px]">
+    <div className="panel px-3 py-2 min-w-[110px] max-sm:min-w-0">
       <div className="eyebrow">{label}</div>
       <div className="num text-[15px] text-[var(--ink)]">{value}</div>
-      {sub && <div className="num text-[10px] text-[var(--dim)]">{sub}</div>}
+      {sub && <div className="num text-mini text-[var(--dim)]">{sub}</div>}
     </div>
   );
 }
@@ -121,21 +121,21 @@ export function PlayerDetail({ playerId, slateId }: { playerId: number; slateId?
           </div>
         </div>
         {d.profile?.label && (
-          <span className="px-1.5 py-0.5 rounded text-[10px] uppercase tracking-wider border hairline text-[var(--dim)]">
+          <span className="px-1.5 py-0.5 rounded text-mini uppercase tracking-wider border hairline text-[var(--dim)]">
             {d.profile.label}
           </span>
         )}
         <div className="ml-auto flex gap-1">
           {seasons.map((s) => (
             <button key={s} onClick={() => setSeason(s)} aria-pressed={season === s}
-              className={`px-2 py-0.5 rounded text-[11px] num ${season === s ? "bg-[var(--raised)] text-[var(--ink)]" : "text-[var(--dim)] hover:text-[var(--ink)]"}`}>
+              className={`px-2 py-0.5 rounded text-small num ${season === s ? "bg-[var(--raised)] text-[var(--ink)]" : "text-[var(--dim)] hover:text-[var(--ink)]"}`}>
               {s}
             </button>
           ))}
         </div>
       </div>
 
-      <div className="flex gap-2 flex-wrap">
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
         {d.current && <>
           <Tile label="Salary" value={money(d.current.salary)}
             sub={salDelta !== null ? `${salDelta >= 0 ? "+" : "−"}${money(Math.abs(salDelta))} since wk${weeks.find((w) => byWeek.has(w))}` : undefined} />
@@ -162,23 +162,23 @@ export function PlayerDetail({ playerId, slateId }: { playerId: number; slateId?
             extra={(w) => { const r = byWeek.get(w); return r?.actual_own != null ? (
               <div className="flex justify-between gap-4"><span className="text-[var(--dim)]">Field own%</span><span>{num(r.actual_own)}</span></div>) : null; }} />
           {missing.length > 0 && (
-            <div className="text-[10px] text-[var(--mute)]">
+            <div className="text-mini text-[var(--mute)]">
               No salary for week {missing.join(", ")}. Fill it from Slates → Salary history.
             </div>
           )}
         </section>
       ) : (
-        <div className="text-[11px] text-[var(--dim)]">No salary history or games for this player yet.</div>
+        <div className="text-small text-[var(--dim)]">No salary history or games for this player yet.</div>
       )}
 
       {pos !== "DST" && rows.length > 0 && sg.length > 0 && (
         <section>
-          <div className="flex items-baseline gap-2 mb-2">
+          <div className="flex items-baseline gap-x-2 max-md:flex-wrap mb-2">
             <h2 className="eyebrow">Usage by game</h2>
-            <span className="text-[10px] text-[var(--mute)]">
+            <span className="text-mini text-[var(--mute)]">
               {prof
                 ? <>Value and percentile: {prof.season} season to date ({prof.games} {prof.games === 1 ? "game" : "games"}),
-                    vs {pos}s with {prof.min_games}+ games. Hover a week for that game and the percentile through it.</>
+                    vs {pos}s with {prof.min_games}+ games. <span className="touch:hidden">Hover</span><span className="hidden touch:inline">Tap</span> a week for that game and the percentile through it.</>
                 : <>Per game. Percentiles cover the current season only.</>}
             </span>
           </div>
@@ -190,7 +190,7 @@ export function PlayerDetail({ playerId, slateId }: { playerId: number; slateId?
               if (![...series.values.values()].some((v) => v !== undefined)) return null;
               return (
                 <div key={k} className="panel p-2">
-                  <div className="flex items-center gap-2 text-[11px] mb-1">
+                  <div className="flex items-center gap-2 text-small mb-1">
                     <span className="text-[var(--dim)]">{label}</span>
                     <span className="ml-auto num">{feat ? fmt(feat.value, f) : "—"}</span>
                     {prof && <span className="num"><PctBar pct={feat?.pct ?? null} width={48} /></span>}
@@ -214,11 +214,11 @@ export function PlayerDetail({ playerId, slateId }: { playerId: number; slateId?
         <section>
           <h2 className="eyebrow mb-2">Game log · {season}</h2>
           <div className="panel overflow-auto">
-            <table className="w-full text-[11px] num">
+            <table className="w-full text-small num">
               <thead>
                 <tr className="border-b hairline">
                   {["Wk", "Opp", "Salary", "Proj", "DK pts", ...cols.map((c) => c[1])].map((h) => (
-                    <th key={h} className="px-2 py-1.5 text-left text-[9px] uppercase tracking-wider text-[var(--dim)] font-normal whitespace-nowrap">{h}</th>
+                    <th key={h} className={`${h === "Wk" ? "pin" : ""} px-2 py-1.5 text-left text-micro uppercase tracking-wider text-[var(--dim)] font-normal whitespace-nowrap`}>{h}</th>
                   ))}
                 </tr>
               </thead>
@@ -229,7 +229,7 @@ export function PlayerDetail({ playerId, slateId }: { playerId: number; slateId?
                   const over = pj != null && g ? g.dk_points - pj : null;
                   return (
                     <tr key={w} className="border-b hairline">
-                      <td className="px-2 py-1">{w}</td>
+                      <td className="pin px-2 py-1">{w}</td>
                       <td className="px-2 py-1 text-[var(--dim)]">{g?.opponent ?? r?.opponent ?? "—"}</td>
                       <td className="px-2 py-1">{r ? money(r.salary) : "—"}</td>
                       <td className="px-2 py-1 text-[var(--dim)]">{num(pj)}</td>
@@ -247,7 +247,7 @@ export function PlayerDetail({ playerId, slateId }: { playerId: number; slateId?
             </table>
           </div>
           {sg.length === 0 && pos !== "DST" && (
-            <div className="text-[10px] text-[var(--mute)] mt-1">No game logs. On the Slates page, click Refresh player profiles.</div>
+            <div className="text-mini text-[var(--mute)] mt-1">No game logs. On the Slates page, click Refresh player profiles.</div>
           )}
         </section>
       )}
@@ -269,9 +269,10 @@ export function PlayerDrawer({ playerId, slateId, onClose }: {
   return createPortal(
     <div className="fixed inset-0 z-40 flex justify-end">
       <div className="absolute inset-0 bg-black/50" onClick={onClose} />
-      <div className="relative h-full w-[min(920px,96vw)] bg-[var(--bg)] border-l hairline overflow-auto p-4">
-        <div className="flex items-center gap-2 mb-3">
-          <Link to={`/slate/${slateId}/player/${playerId}`} className="text-[11px] text-[var(--dim)] hover:text-[var(--ink)]">
+      <div className="relative h-full w-full md:w-[min(920px,96vw)] bg-[var(--bg)] border-l hairline overflow-auto overscroll-contain p-3 pt-0 md:p-4 md:pt-0">
+        {/* stays on screen: on a phone there is no backdrop or Esc to close with */}
+        <div className="sticky top-0 z-30 bg-[var(--bg)] flex items-center gap-2 pb-3 pt-2 md:pt-4">
+          <Link to={`/slate/${slateId}/player/${playerId}`} className="text-small text-[var(--dim)] hover:text-[var(--ink)] touch:py-3">
             Open as page ↗
           </Link>
           <button onClick={onClose} className="ml-auto text-[var(--dim)] hover:text-[var(--ink)] px-2" title="Close (Esc)">✕</button>
@@ -291,7 +292,7 @@ export function EyeButton({ onClick, title = "Player detail", asSpan }: {
   const props = {
     title, "aria-label": title,
     onClick: (e: React.MouseEvent) => { e.stopPropagation(); onClick(); },
-    className: "inline-flex shrink-0 items-center justify-center w-6 h-5 rounded text-[var(--mute)] hover:text-[var(--ink)] hover:bg-[var(--raised)] cursor-pointer",
+    className: "inline-flex shrink-0 items-center justify-center w-6 h-5 touch:w-9 touch:min-w-9 rounded text-[var(--mute)] hover:text-[var(--ink)] hover:bg-[var(--raised)] cursor-pointer",
   };
   const icon = (
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"

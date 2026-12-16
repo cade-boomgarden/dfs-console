@@ -2,6 +2,7 @@ import { ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api, PlayerProfile, PoolPlayer } from "../api";
+import { useHold } from "../touch";
 
 /** Usage profiles for every pool player, fetched once per slate and shared
  *  by Pool and Builder. Keyed by player_id; players without a snapshot
@@ -83,43 +84,43 @@ function Card({ player, profile }: { player: PoolPlayer; profile?: PlayerProfile
   const feats = profile?.features ?? null;
   const rows = (ROWS[player.position] ?? []).filter(([k]) => feats?.[k]);
   return (
-    <div className="panel shadow-2xl shadow-black/60 w-[340px] p-3 space-y-2 text-xs">
+    <div className="panel shadow-2xl shadow-black/60 w-[min(340px,calc(100vw-16px))] p-3 space-y-2 text-xs">
       <div>
         <div className="flex items-center gap-2">
           <span className="font-bold text-[13px] leading-tight truncate">{player.name}</span>
           {profile?.label && (
-            <span className="ml-auto shrink-0 px-1.5 py-0.5 rounded text-[10px] uppercase tracking-wider border hairline text-[var(--dim)] whitespace-nowrap">
+            <span className="ml-auto shrink-0 px-1.5 py-0.5 rounded text-mini uppercase tracking-wider border hairline text-[var(--dim)] whitespace-nowrap">
               {profile.label}
             </span>
           )}
         </div>
-        <div className="text-[var(--dim)] num text-[11px]">
+        <div className="text-[var(--dim)] num text-small">
           {player.position} · {player.team} v {player.opponent}
         </div>
         {profile?.features && profile.week > 1 && (
-          <div className="text-[var(--dim)] num text-[11px]">
+          <div className="text-[var(--dim)] num text-small">
             {profile.season} season · {profile.games} {profile.games === 1 ? "game" : "games"} thru wk{profile.week - 1}
           </div>
         )}
       </div>
 
       {!profile ? (
-        <div className="text-[var(--dim)] text-[11px]">
+        <div className="text-[var(--dim)] text-small">
           No usage profile. Rookie or no recent NFL snaps; the sim uses a projection-based cold start.
         </div>
       ) : !feats ? (
-        <div className="text-[var(--dim)] text-[11px]">
+        <div className="text-[var(--dim)] text-small">
           No season stats yet. On the Slates page, click Refresh player profiles.
         </div>
       ) : rows.length === 0 ? (
-        <div className="text-[var(--dim)] text-[11px]">
+        <div className="text-[var(--dim)] text-small">
           No {profile.season} games before wk{profile.week}.
         </div>
       ) : (
         <>
           <table className="w-full">
             <thead>
-              <tr className="text-[9px] uppercase tracking-wider text-[var(--dim)]">
+              <tr className="text-micro uppercase tracking-wider text-[var(--dim)]">
                 <th className="text-left font-normal pb-1"></th>
                 <th className="text-right font-normal pb-1">Value</th>
                 <th className="text-left font-normal pb-1 pl-3">Pctl vs {player.position}</th>
@@ -130,7 +131,7 @@ function Card({ player, profile }: { player: PoolPlayer; profile?: PlayerProfile
                 const feat = feats[k];
                 return (
                   <tr key={k} title={feat.n !== null ? `Sample: ${Math.round(feat.n).toLocaleString()}` : undefined}>
-                    <td className="py-0.5 pr-2 text-[var(--dim)] font-[family-name:var(--font-ui)] text-[11px]">{label}</td>
+                    <td className="py-0.5 pr-2 text-[var(--dim)] font-[family-name:var(--font-ui)] text-small">{label}</td>
                     <td className="py-0.5 text-right">{fmt(feat.value, f)}</td>
                     <td className="py-0.5 pl-3">
                       <PctBar pct={feat.pct} />
@@ -140,7 +141,7 @@ function Card({ player, profile }: { player: PoolPlayer; profile?: PlayerProfile
               })}
             </tbody>
           </table>
-          <div className="text-[10px] text-[var(--mute)] leading-snug">
+          <div className="text-mini text-[var(--mute)] leading-snug">
             {profile.season} season to date, unweighted. Percentile vs {player.position}s
             with {profile.min_games}+ {profile.min_games === 1 ? "game" : "games"} this season.
           </div>
@@ -152,14 +153,25 @@ function Card({ player, profile }: { player: PoolPlayer; profile?: PlayerProfile
 
 /** Wrap a player's name. Hovering for 150 ms shows the usage card beside it.
  *  The card renders in a portal so scrolling tables cannot clip it, and it
- *  ignores the pointer so it never blocks the row underneath. */
-export function PlayerHover({ player, profile, children, className }: {
-  player: PoolPlayer; profile?: PlayerProfile; children: ReactNode; className?: string;
+ *  ignores the pointer so it never blocks the row underneath.
+ *  Touch: hold the name, or tap it where the row has no tap of its own
+ *  (`tapOpens`). The card then stays until the next tap. */
+export function PlayerHover({ player, profile, children, className = "", tapOpens }: {
+  player: PoolPlayer; profile?: PlayerProfile; children: ReactNode; className?: string; tapOpens?: boolean;
 }) {
   const [anchor, setAnchor] = useState<DOMRect | null>(null);
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
   const timer = useRef<number>();
   const card = useRef<HTMLDivElement>(null);
+  const self = useRef<HTMLSpanElement>(null);
+  const [byTouch, setByTouch] = useState(false);
+  const open = () => {
+    if (!self.current) return false;
+    setByTouch(true);
+    setAnchor(self.current.getBoundingClientRect());
+    return true;
+  };
+  const hold = useHold({ onHold: open, onTap: tapOpens ? open : undefined });
 
   useLayoutEffect(() => {
     if (!anchor || !card.current) { setPos(null); return; }
@@ -167,29 +179,48 @@ export function PlayerHover({ player, profile, children, className }: {
     const gap = 8, margin = 8;
     let left = anchor.right + gap;
     if (left + width > window.innerWidth - margin) left = Math.max(margin, anchor.left - gap - width);
-    const top = Math.min(Math.max(margin, anchor.top - 8), window.innerHeight - height - margin);
+    let top = Math.min(Math.max(margin, anchor.top - 8), window.innerHeight - height - margin);
+    if (byTouch) {
+      // no room beside the name on a phone: go under it, or above it
+      const under = anchor.bottom + gap, over = anchor.top - gap - height;
+      left = Math.max(margin, Math.min(anchor.left, window.innerWidth - width - margin));
+      top = under + height <= window.innerHeight - margin ? under : Math.max(margin, over);
+    }
     setPos({ left, top });
-  }, [anchor]);
+  }, [anchor, byTouch]);
 
-  const enter = (e: React.MouseEvent<HTMLElement>) => {
+  // Pointer events, not mouse events: iOS fakes mouseenter on a tap, and a
+  // card opening from it makes the tap's own click disappear.
+  const enter = (e: React.PointerEvent<HTMLElement>) => {
+    if (e.pointerType !== "mouse") return;
     const el = e.currentTarget;
+    setByTouch(false);
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => setAnchor(el.getBoundingClientRect()), 150);
   };
-  const leave = () => { window.clearTimeout(timer.current); setAnchor(null); };
+  const leave = (e: React.PointerEvent) => {
+    if (e.pointerType !== "mouse") return;
+    window.clearTimeout(timer.current); setAnchor(null);
+  };
 
   if (player.position === "DST") return <span className={className}>{children}</span>;
 
   return (
-    <span className={className} onMouseEnter={enter} onMouseLeave={leave}>
-      {children}
+    <>
+      <span ref={self} className={`hold ${className}`} onPointerEnter={enter} onPointerLeave={leave} {...hold}>
+        {children}
+      </span>
       {anchor && createPortal(
-        <div ref={card} className="fixed z-50 pointer-events-none"
-          style={{ left: pos?.left ?? -9999, top: pos?.top ?? -9999 }}>
-          <Card player={player} profile={profile} />
+        // events bubble through portals: keep taps on the card out of the row
+        <div onClick={(e) => e.stopPropagation()}>
+          {byTouch && <div className="fixed inset-0 z-50" onClick={() => setAnchor(null)} />}
+          <div ref={card} className={`fixed z-50 ${byTouch ? "max-h-[calc(100dvh-16px)] overflow-auto" : "pointer-events-none"}`}
+            style={{ left: pos?.left ?? -9999, top: pos?.top ?? -9999 }}>
+            <Card player={player} profile={profile} />
+          </div>
         </div>,
         document.body,
       )}
-    </span>
+    </>
   );
 }

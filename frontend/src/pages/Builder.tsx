@@ -7,6 +7,7 @@ import { PlayerHover, usePoolProfiles } from "../components/PlayerCard";
 import { EyeButton, PlayerDrawer } from "../components/PlayerDetail";
 import { CopyLineup } from "../components/CopyLineup";
 import { CopyRow } from "../lineupCopy";
+import { nameInput, useTouch } from "../touch";
 
 const CLASSIC_SLOTS = ["QB", "RB", "RB", "WR", "WR", "WR", "TE", "FLEX", "DST"];
 // Showdown: the captain scores 1.5x at 1.5x salary; every position is eligible
@@ -24,6 +25,8 @@ const OBJECTIVES: { key: Objective; label: string; hint: string }[] = [
 // in the hand set already contain all of it.
 type Group = { slots: number[]; ids: number[]; count: number };
 const TOP_GROUPS = 5;
+// Phone: Pos/Tm/Opp are printed under the pinned name instead.
+const PICKER_COL: Record<number, string> = { 2: "pin", 3: "max-md:hidden", 4: "max-md:hidden", 5: "max-md:hidden" };
 
 const ELIGIBLE: Record<string, string[]> = {
   QB: ["QB"], RB: ["RB"], WR: ["WR"], TE: ["TE"], DST: ["DST"], FLEX: ["RB", "WR", "TE"],
@@ -62,6 +65,9 @@ export default function Builder() {
   const allFades = useMemo(() => new Set([...poolFades, ...fades]), [poolFades, fades]);
   const [objective, setObjective] = useState<Objective>("mean");
   const [detail, setDetail] = useState<number | null>(null);
+  // Phone only: which half of the page is showing. Wider screens show both.
+  const [view, setView] = useState<"lineup" | "players">("lineup");
+  const touch = useTouch();
   const timer = useRef<number>();
   // the slot count follows the slate type once the pool loads
   useEffect(() => {
@@ -164,6 +170,7 @@ export default function Builder() {
     setSlots(next);
     const empty = next.findIndex((s) => s === null);
     if (empty >= 0) setActive(empty);
+    else setView("lineup");
     setQ("");
     // picking a player by hand overrides a session fade on them; a slotted
     // player is locked, so a Pool exclude does not block the pick either
@@ -210,10 +217,35 @@ export default function Builder() {
     setBusy("");
   };
 
+  // Phone: one half at a time under a summary that stays on screen. Tablet:
+  // the rail beside the picker, evaluation under the picker. From lg up:
+  // three columns, full width from xl.
+  const onPhone = (v: typeof view) => (view === v ? "" : "max-md:hidden");
   return (
-    <div className="grid grid-cols-[300px_1fr_280px] gap-4">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-x-4 gap-y-3 md:grid-cols-[280px_minmax(0,1fr)] md:grid-rows-[auto_1fr]
+                    lg:grid-cols-[280px_minmax(0,1fr)_230px] lg:grid-rows-none xl:grid-cols-[300px_minmax(0,1fr)_280px]">
+      {/* phone summary and switch */}
+      <div className="md:hidden sticky top-11 z-10 -mx-3 -mt-3 px-3 py-2 bg-[var(--bg)] border-b hairline space-y-1.5">
+        <div className="flex rounded border hairline overflow-hidden">
+          {([["lineup", `Lineup ${picked.length}/${SLOTS.length}`], ["players", `Players · ${SLOTS[active]}`]] as const).map(([v, label]) => (
+            <button key={v} aria-pressed={view === v} onClick={() => setView(v)}
+              className={`flex-1 py-1.5 text-xs touch:text-[13px] ${view === v ? "bg-[var(--raised)] text-[var(--ink)]" : "text-[var(--dim)]"}`}>
+              {label}
+            </button>
+          ))}
+        </div>
+        <div className="flex flex-wrap justify-between gap-x-2 text-small">
+          {([["Left", signedMoney(remaining), remaining < 0], ["Per slot", perSlot === null ? "—" : signedMoney(perSlot), perSlot !== null && perSlot < 0],
+            ["Mean", num(ev?.projection), false], ["Ceil", num(ev?.ceiling), false]] as const).map(([label, value, bad]) => (
+            <span key={label} className="text-[var(--dim)]">
+              {label} <span className={`num ${bad ? "text-[var(--down)]" : "text-[var(--ink)]"}`}>{value}</span>
+            </span>
+          ))}
+        </div>
+      </div>
+
       {/* slot rail */}
-      <div className="space-y-1">
+      <div className={`space-y-1 md:row-span-2 lg:row-span-1 ${onPhone("lineup")}`}>
         <div className="flex items-center justify-between mb-2">
           <h2 className="eyebrow">Lineup</h2>
           <CopyLineup rows={copyRows} disabled={picked.length === 0} />
@@ -222,20 +254,23 @@ export default function Builder() {
           const raw = slots[i] !== null ? byId.get(slots[i]!) : null;
           const p = raw ? asSlot(raw, i) : null;
           return (
-            <button key={i} onClick={() => setActive(i)}
-              className={`w-full flex items-center gap-2 px-2 py-1.5 rounded border text-left
+            <button key={i} onClick={() => { setActive(i); setView("players"); }}
+              className={`w-full flex items-center gap-2 touch:gap-1 px-2 py-1.5 touch:py-0.5 rounded border text-left
                 ${active === i ? "border-[var(--amber)]" : "hairline border"}
                 ${highlighted.has(i) ? "bg-[var(--raised)] shadow-[inset_3px_0_0_var(--ink)]" : "bg-[var(--panel)]"}`}>
-              <span className="eyebrow w-9">{s}</span>
+              <span className="eyebrow w-9 touch:md:max-xl:w-8 shrink-0">{s}</span>
               {p ? (
                 <>
                   <EyeButton asSpan onClick={() => setDetail(p.player_id)} />
-                  <PlayerHover player={p} profile={profiles[p.player_id]} className="flex-1 truncate">{p.name}</PlayerHover>
-                  <span className="num text-[var(--dim)]">{money(p.salary)}</span>
+                  {/* tablet: the rail is narrow, so salary goes under the name instead of squeezing it */}
+                  <span className="flex-1 min-w-0 flex items-center gap-2 md:max-xl:flex-col md:max-xl:items-stretch md:max-xl:gap-0">
+                    <PlayerHover player={p} profile={profiles[p.player_id]} className="flex-1 truncate touch:max-md:py-2">{p.name}</PlayerHover>
+                    <span className="num text-[var(--dim)]">{money(p.salary)}</span>
+                  </span>
                   <span title="Fade: remove and keep the optimizer off this player"
-                    className="text-[10px] uppercase tracking-wider text-[var(--dim)] hover:text-[var(--ink)] cursor-pointer px-1"
+                    className="text-mini uppercase tracking-wider text-[var(--dim)] hover:text-[var(--ink)] cursor-pointer px-1 touch:px-1.5 touch:py-2.5"
                     onClick={(e) => { e.stopPropagation(); fadeSlot(i); }}>Fade</span>
-                  <span title="Remove" className="text-[var(--dim)] cursor-pointer px-1"
+                  <span title="Remove" className="text-[var(--dim)] cursor-pointer px-1 touch:px-2.5 touch:py-2"
                     onClick={(e) => { e.stopPropagation(); const n = [...slots]; n[i] = null; setSlots(n); setActive(i); }}>✕</span>
                 </>
               ) : <span className="text-[var(--dim)]">—</span>}
@@ -266,7 +301,7 @@ export default function Builder() {
                 <button key={o.key} disabled={needsSims} aria-pressed={on}
                   title={needsSims ? "Build the sims matrix first" : o.hint}
                   onClick={() => setObjective(o.key)}
-                  className={`px-2 py-0.5 text-[11px] disabled:opacity-40
+                  className={`px-2 py-0.5 text-small disabled:opacity-40
                     ${on ? "bg-[var(--raised)] text-[var(--ink)]" : "text-[var(--dim)] hover:text-[var(--ink)]"}`}>
                   {o.label}
                 </button>
@@ -282,30 +317,33 @@ export default function Builder() {
           <Btn onClick={() => save(false)} disabled={picked.length < SLOTS.length || !!busy}>Save lineup</Btn>
           <Btn onClick={() => save(true)} kind="ghost" disabled={picked.length === 0 || !!busy}>Save draft</Btn>
         </div>
-        {busy && <div className="text-[11px] text-[var(--dim)]">{busy}</div>}
-        {error && <div className="text-[11px] text-[var(--down)]">{error}</div>}
+        {busy && <div className="text-small text-[var(--dim)]">{busy}</div>}
+        {error && <div className="text-small text-[var(--down)]">{error}</div>}
         <div className="pt-2">
           <div className="flex items-center justify-between mb-1">
             <span className="eyebrow">Repeated groups</span>
-            <span className="text-[11px] text-[var(--dim)] num"
+            <span className="text-small text-[var(--dim)] num"
               title={handSet.data?.n_drafts ? `${handSet.data.n_drafts} draft(s) not counted` : undefined}>
               {nSaved} saved
             </span>
           </div>
           {nSaved === 0
-            ? <div className="text-[11px] text-[var(--dim)]">No saved lineups in this set yet.</div>
+            ? <div className="text-small text-[var(--dim)]">No saved lineups in this set yet.</div>
             : groups.triples.length + groups.pairs.length === 0
-              ? <div className="text-[11px] text-[var(--dim)]">No two of these players share a saved lineup.</div>
+              ? <div className="text-small text-[var(--dim)]">No two of these players share a saved lineup.</div>
               : ([["3-man", groups.triples], ["2-man", groups.pairs]] as const).map(([label, list]) =>
                   list.length > 0 && (
                     <div key={label} className="mb-1">
-                      <div className="text-[10px] uppercase tracking-wider text-[var(--mute)]">{label}</div>
+                      <div className="text-mini uppercase tracking-wider text-[var(--mute)]">{label}</div>
                       {list.map((g) => {
                         const names = g.ids.map((id) => byId.get(id)?.name ?? id).join(" · ");
                         return (
                           <div key={g.ids.join("-")} title={names}
-                            onMouseEnter={() => setHoverGroup(g.slots)} onMouseLeave={() => setHoverGroup(null)}
-                            className="flex justify-between gap-2 text-[11px] px-1 rounded hover:bg-[var(--raised)] cursor-default">
+                            onPointerEnter={(e) => { if (e.pointerType === "mouse") setHoverGroup(g.slots); }}
+                            onPointerLeave={(e) => { if (e.pointerType === "mouse") setHoverGroup(null); }}
+                            // touch: tap to highlight the group's slots, tap again to clear
+                            onPointerUp={(e) => { if (e.pointerType !== "mouse") setHoverGroup((h) => (h === g.slots ? null : g.slots)); }}
+                            className="flex justify-between gap-2 text-small px-1 touch:py-2 rounded hover:bg-[var(--raised)] cursor-default">
                             <span className="truncate">{names}</span>
                             <span className="num shrink-0">{g.count} <span className="text-[var(--dim)]">({num((g.count / nSaved) * 100, 0)}%)</span></span>
                           </div>
@@ -318,13 +356,13 @@ export default function Builder() {
           <div className="flex items-center justify-between mb-1">
             <span className="eyebrow">Fades ({allFades.size})</span>
             {fades.size > 0 && (
-              <button className="text-[11px] text-[var(--dim)] hover:text-[var(--ink)]"
+              <button className="text-small text-[var(--dim)] hover:text-[var(--ink)]"
                 title="Clears Builder fades. Pool excludes stay."
                 onClick={() => setFades(new Set())}>Clear Builder fades</button>
             )}
           </div>
           {allFades.size === 0
-            ? <div className="text-[11px] text-[var(--dim)]">Fade players from the table or a slot, or exclude them in Pool. The optimizer skips them.</div>
+            ? <div className="text-small text-[var(--dim)]">Fade players from the table or a slot, or exclude them in Pool. The optimizer skips them.</div>
             : (
               <div className="flex flex-wrap gap-1">
                 {[...allFades].map((id) => {
@@ -332,9 +370,9 @@ export default function Builder() {
                   return (
                   <button key={id} onClick={() => toggleFade(id)}
                     title={fromPool ? "Excluded in Pool. Click to remove the Pool exclude." : "Unfade"}
-                    className="flex items-center gap-1 px-1.5 py-0.5 rounded hairline border text-[11px] bg-[var(--panel)] hover:border-[var(--ink)]">
+                    className="flex items-center gap-1 px-1.5 py-0.5 rounded hairline border text-small bg-[var(--panel)] hover:border-[var(--ink)]">
                     <span className="line-through text-[var(--dim)]">{byId.get(id)?.name ?? id}</span>
-                    {fromPool && <span className="text-[9px] uppercase tracking-wider text-[var(--mute)]">Pool</span>}
+                    {fromPool && <span className="text-micro uppercase tracking-wider text-[var(--mute)]">Pool</span>}
                     <span className="text-[var(--dim)]">✕</span>
                   </button>
                   );
@@ -344,27 +382,31 @@ export default function Builder() {
         </div>
         {issues.length > 0 && (
           <ul className="pt-2 space-y-1">
-            {issues.map((i, k) => <li key={k} className="text-[11px] text-[var(--down)]">{i}</li>)}
+            {issues.map((i, k) => <li key={k} className="text-small text-[var(--down)]">{i}</li>)}
           </ul>
         )}
       </div>
 
       {/* picker */}
-      <div>
-        <div className="flex gap-2 items-center mb-2">
+      <div className={`min-w-0 ${onPhone("players")}`}>
+        <div className="flex gap-2 items-center max-md:flex-wrap mb-2">
           <h2 className="eyebrow">Fill {SLOTS[active]}{isCpt(active) ? " (1.5x salary and points)" : ""}</h2>
-          <input autoFocus placeholder="Type to search…" value={q}
+          {/* on touch, focusing would throw the keyboard over the page */}
+          <input {...nameInput} autoFocus={!touch} placeholder="Type to search…" value={q}
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter" && options[0]) pick(options[0].player_id); }}
-            className="ml-auto w-56" />
+            className="ml-auto w-56 min-w-0 max-md:flex-1 max-md:min-w-[11rem]" />
         </div>
-        <div className="panel overflow-auto max-h-[75vh]">
+        <div className="hidden touch:block text-small text-[var(--dim)] mb-2">
+          Tap a row to add the player. Hold a name for the usage card.
+        </div>
+        <div className="panel overflow-auto max-h-[75dvh] max-md:max-h-[calc(100dvh-15rem)] md:max-lg:max-h-[58dvh]">
           <table className="w-full">
-            <thead className="sticky top-0 bg-[var(--panel)]">
+            <thead className="sticky top-0 z-[2] bg-[var(--panel)]">
               <tr className="border-b hairline">
                 {["", "", "Player", "Pos", "Tm", "Opp", "Salary", "Proj", "Floor", "Ceil",
-                  isCpt(active) ? "CPT own%" : "Own%", "Exp%"].map((h) => (
-                  <th key={h} className="px-2 py-1.5 text-left text-[10px] uppercase tracking-wider text-[var(--dim)]">{h}</th>
+                  isCpt(active) ? "CPT own%" : "Own%", "Exp%"].map((h, i) => (
+                  <th key={i} className={`${PICKER_COL[i] ?? ""} px-2 max-xl:px-1.5 py-1.5 text-left text-mini uppercase tracking-wider text-[var(--dim)]`}>{h}</th>
                 ))}
               </tr>
             </thead>
@@ -374,33 +416,35 @@ export default function Builder() {
                 const fromPool = poolFades.has(p.player_id);
                 return (
                 <tr key={p.player_id} onClick={() => pick(p.player_id)}
-                  className={`border-b hairline hover:bg-[var(--raised)] cursor-pointer ${faded ? "[&>td:nth-child(n+3)]:opacity-40" : ""}`}>
-                  <td className="pl-2 py-1 w-6">
+                  className={`border-b hairline hover:bg-[var(--raised)] cursor-pointer ${faded ? "[&>td:nth-child(n+4)]:opacity-40" : ""}`}>
+                  <td className="pl-2 touch:pl-1 py-1 touch:py-0.5 w-6">
                     <EyeButton onClick={() => setDetail(p.player_id)} />
                   </td>
-                  <td className="px-2 py-1 w-12">
+                  <td className="px-2 max-xl:px-1 max-md:px-0 py-1 touch:py-0.5 w-12">
                     <button onClick={(e) => { e.stopPropagation(); toggleFade(p.player_id); }}
                       title={fromPool ? "Excluded in Pool. Click to remove the Pool exclude."
                         : faded ? "Unfade" : "Fade: the optimizer skips this player"}
-                      className={`text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded border
+                      className={`text-mini uppercase tracking-wider px-1.5 py-0.5 rounded border
                         ${faded ? "border-[var(--ink)] text-[var(--ink)]" : "hairline text-[var(--dim)] hover:text-[var(--ink)]"}`}>
                       {faded ? "Faded" : "Fade"}
                     </button>
                   </td>
-                  <td className={`px-2 py-1 ${faded ? "line-through" : ""}`}>
-                    <PlayerHover player={p} profile={profiles[p.player_id]}>
-                      {p.name}{p.status && <span className="ml-1 text-[var(--down)] text-[10px]">{p.status}</span>}
+                  <td className={`pin px-2 max-xl:px-1.5 py-1 ${faded ? "line-through" : ""}`}>
+                    {/* faded inside the cell: the pinned cell itself must stay opaque */}
+                    <PlayerHover player={p} profile={profiles[p.player_id]} className={`inline-block max-md:w-max max-md:max-w-[42vw] ${faded ? "opacity-40" : ""}`}>
+                      {p.name}{p.status && <span className="ml-1 text-[var(--down)] text-mini">{p.status}</span>}
+                      <span className="md:hidden block text-mini text-[var(--dim)]">{p.position} · {p.team} v {p.opponent}</span>
                     </PlayerHover>
                   </td>
-                  <td className="px-2 py-1 text-[var(--dim)]">{p.position}</td>
-                  <td className="px-2 py-1">{p.team}</td>
-                  <td className="px-2 py-1 text-[var(--dim)]">{p.opponent}</td>
-                  <td className="px-2 py-1">{money(p.salary)}</td>
-                  <td className="px-2 py-1">{num(p.projection)}</td>
-                  <td className="px-2 py-1 text-[var(--down)]">{num(p.floor)}</td>
-                  <td className="px-2 py-1 text-[var(--up)]">{num(p.ceiling)}</td>
-                  <td className="px-2 py-1">{num(p.ownership)}</td>
-                  <td className={`px-2 py-1 ${expCount.has(p.player_id) ? "" : "text-[var(--mute)]"}`}>{num(expPct(p.player_id))}</td>
+                  <td className="max-md:hidden px-2 max-xl:px-1.5 py-1 text-[var(--dim)]">{p.position}</td>
+                  <td className="max-md:hidden px-2 max-xl:px-1.5 py-1">{p.team}</td>
+                  <td className="max-md:hidden px-2 max-xl:px-1.5 py-1 text-[var(--dim)]">{p.opponent}</td>
+                  <td className="px-2 max-xl:px-1.5 py-1">{money(p.salary)}</td>
+                  <td className="px-2 max-xl:px-1.5 py-1">{num(p.projection)}</td>
+                  <td className="px-2 max-xl:px-1.5 py-1 text-[var(--down)]">{num(p.floor)}</td>
+                  <td className="px-2 max-xl:px-1.5 py-1 text-[var(--up)]">{num(p.ceiling)}</td>
+                  <td className="px-2 max-xl:px-1.5 py-1">{num(p.ownership)}</td>
+                  <td className={`px-2 max-xl:px-1.5 py-1 ${expCount.has(p.player_id) ? "" : "text-[var(--mute)]"}`}>{num(expPct(p.player_id))}</td>
                 </tr>
                 );
               })}
@@ -412,14 +456,14 @@ export default function Builder() {
       <PlayerDrawer playerId={detail} slateId={slateId} onClose={() => setDetail(null)} />
 
       {/* live evaluation */}
-      <div className="space-y-3">
+      <div className={`space-y-3 min-w-0 ${onPhone("lineup")}`}>
         <h2 className="eyebrow">Live evaluation</h2>
-        {!pool.data?.has_sims && <div className="text-[11px] text-[var(--amber)]">Build the sims matrix to evaluate.</div>}
+        {!pool.data?.has_sims && <div className="text-small text-[var(--amber)]">Build the sims matrix to evaluate.</div>}
         {ev && (
           <div className="panel p-3 space-y-3">
             <DistStrip histogram={ev.histogram} edges={ev.hist_edges}
-              floor={ev.floor} median={ev.median} ceiling={ev.ceiling} width={244} height={56} />
-            <div className="grid grid-cols-2 gap-x-4 gap-y-1 num text-xs">
+              floor={ev.floor} median={ev.median} ceiling={ev.ceiling} width={244} height={56} className="max-xl:w-full" />
+            <div className="grid grid-cols-2 md:max-lg:grid-cols-4 gap-x-4 gap-y-1 num text-xs">
               <span className="text-[var(--dim)]">Mean</span><span>{num(ev.projection)}</span>
               <span className="text-[var(--dim)]">Floor p20</span><span className="text-[var(--down)]">{num(ev.floor)}</span>
               <span className="text-[var(--dim)]">Median</span><span>{num(ev.median)}</span>
@@ -441,7 +485,7 @@ export default function Builder() {
                   const m = ev.marginal[isCpt(i) ? `c${id}` : String(id)];
                   if (m === undefined) return null;
                   return (
-                    <div key={i} className="flex justify-between gap-2 text-[11px] num">
+                    <div key={i} className="flex justify-between gap-2 text-small num">
                       <span className="text-[var(--mute)] w-9 shrink-0">{SLOTS[i]}</span>
                       <span className="text-[var(--dim)] truncate flex-1">{byId.get(id)?.name ?? id}</span>
                       <span>{num(m)}</span>

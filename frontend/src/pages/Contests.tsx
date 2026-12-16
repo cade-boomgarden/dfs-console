@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useParams } from "react-router-dom";
 import { api } from "../api";
 import { Badge, Btn, money, num } from "../ui";
+import { BoxTap } from "../touch";
 
 interface ContestRow {
   id: number; contest_key: string; name: string; entry_fee: number | null;
@@ -15,6 +16,9 @@ interface Results {
   ownership: { player: string; position: string; drafted_pct: number | null; fpts: number | null; matched: boolean }[];
   roi: { fees: number; winnings: number; roi: number | null };
 }
+
+// Android matches a .csv by MIME type and greys it out when only the suffix is listed
+const CSV = ".csv,text/csv,text/comma-separated-values";
 
 export default function Contests() {
   const { slateId } = useParams();
@@ -64,10 +68,10 @@ export default function Contests() {
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-3 max-sm:flex-wrap">
         <h1 className="eyebrow">Contests & entries</h1>
         <div className="ml-auto flex gap-2 items-center">
-          <input ref={entriesFile} type="file" accept=".csv" hidden
+          <input ref={entriesFile} type="file" accept={CSV} hidden
             onChange={(e) => e.target.files?.[0] && uploadEntries(e.target.files[0])} />
           <Btn kind="primary" onClick={() => entriesFile.current?.click()}>Import DKEntries CSV</Btn>
         </div>
@@ -76,14 +80,16 @@ export default function Contests() {
 
       <div className="panel divide-y divide-[var(--line)]">
         {contests.data?.map((c) => (
-          <div key={c.id} className="flex items-center gap-3 px-4 py-2.5">
-            <input type="checkbox" checked={selected.has(c.id)}
+          <div key={c.id} className="flex items-center gap-3 max-md:flex-wrap max-md:gap-y-1.5 px-4 py-2.5">
+            <span className="contents max-md:flex max-md:w-full max-md:items-center max-md:gap-2">
+            <BoxTap><input type="checkbox" checked={selected.has(c.id)} aria-label={`Select ${c.name}`}
               onChange={(e) => {
                 const n = new Set(selected);
                 e.target.checked ? n.add(c.id) : n.delete(c.id);
                 setSelected(n);
-              }} />
+              }} /></BoxTap>
             <span className="font-medium">{c.name}</span>
+            </span>
             <span className="num text-[var(--dim)]">{c.contest_key}</span>
             <span className="num">{money(c.entry_fee)}</span>
             <span className="num text-[var(--dim)]">{c.n_entries} entries</span>
@@ -102,11 +108,11 @@ export default function Contests() {
           </div>
         )}
       </div>
-      <input ref={standingsFile} type="file" accept=".csv" hidden
+      <input ref={standingsFile} type="file" accept={CSV} hidden
         onChange={(e) => e.target.files?.[0] && uploadStandings(e.target.files[0])} />
 
-      <div className="panel p-4 flex items-end gap-3">
-        <div className="flex flex-col gap-1">
+      <div className="panel p-4 flex items-end gap-3 max-md:flex-wrap">
+        <div className="flex flex-col gap-1 max-md:w-full min-w-0">
           <span className="eyebrow">Assign & export</span>
           <select value={exportSet ?? ""} onChange={(e) => setExportSet(Number(e.target.value))}>
             <option value="">Choose lineup set…</option>
@@ -116,13 +122,13 @@ export default function Contests() {
         <Btn kind="primary" disabled={!exportSet || selected.size === 0} onClick={doExport}>
           Export DKEntries upload for {selected.size} contest{selected.size === 1 ? "" : "s"}
         </Btn>
-        <span className="text-[11px] text-[var(--dim)]">
+        <span className="text-small text-[var(--dim)]">
           Lineups cycle across the selected contests' entries in order. Verify the first real upload — see export notes.
         </span>
       </div>
 
       {results && (
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="panel p-3">
             <div className="eyebrow mb-2">{results.contest.name} — entries</div>
             <div className="num text-xs mb-2">
@@ -134,7 +140,7 @@ export default function Contests() {
             </div>
             <div className="max-h-64 overflow-auto">
               {results.entries.map((e) => (
-                <div key={e.dk_entry_id} className="flex gap-3 text-[11px] num py-0.5 border-b hairline">
+                <div key={e.dk_entry_id} className="flex gap-3 text-small num py-0.5 border-b hairline">
                   <span className="w-12 text-[var(--dim)]">#{e.rank ?? "—"}</span>
                   <span className="flex-1">{e.dk_entry_id}</span>
                   <span>{num(e.points)}</span>
@@ -147,7 +153,7 @@ export default function Contests() {
             <div className="eyebrow mb-2">Realised ownership (training signal)</div>
             <div className="max-h-72 overflow-auto">
               {results.ownership.map((o, i) => (
-                <div key={i} className="flex gap-3 text-[11px] num py-0.5 border-b hairline">
+                <div key={i} className="flex gap-3 text-small num py-0.5 border-b hairline">
                   <span className="flex-1">{o.player} <span className="text-[var(--dim)]">{o.position}</span></span>
                   <span>{num(o.drafted_pct)}%</span>
                   <span className="w-12 text-right">{num(o.fpts)}</span>

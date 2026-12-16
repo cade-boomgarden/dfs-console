@@ -12,11 +12,11 @@ export default function Jobs() {
       <div className="panel divide-y divide-[var(--line)]">
         {jobs.data?.map((j) => (
           <div key={j.id} className="px-4 py-2.5 space-y-1">
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-x-3 gap-y-1 max-md:flex-wrap">
               <span className="num text-[var(--dim)]">#{j.id}</span>
               <span className="font-medium">{j.kind}</span>
               <Badge tone={tone(j.status) as any}>{j.status}</Badge>
-              <span className="text-[11px] text-[var(--dim)]">{j.created_at.slice(0, 19)}</span>
+              <span className="text-small text-[var(--dim)]">{j.created_at.slice(0, 19)}</span>
               {j.status === "running" && (
                 <span className="ml-auto">
                   <Btn kind="danger" onClick={() => api.post(`/api/jobs/${j.id}/cancel`).then(() => qc.invalidateQueries({ queryKey: ["jobs"] }))}>
@@ -26,7 +26,7 @@ export default function Jobs() {
               )}
             </div>
             {j.status === "running" && <Progress value={j.progress} message={j.message} />}
-            {j.status === "failed" && <pre className="text-[10px] text-[var(--down)] whitespace-pre-wrap max-h-32 overflow-auto">{j.message}</pre>}
+            {j.status === "failed" && <pre className="text-mini text-[var(--down)] whitespace-pre-wrap max-h-32 overflow-auto">{j.message}</pre>}
           </div>
         ))}
       </div>

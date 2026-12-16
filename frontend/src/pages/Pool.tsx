@@ -9,6 +9,7 @@ import { api, PoolPlayer } from "../api";
 import { Btn, money, num } from "../ui";
 import { PlayerHover, usePoolProfiles } from "../components/PlayerCard";
 import { EyeButton, PlayerDrawer } from "../components/PlayerDetail";
+import { BoxTap, nameInput, usePhone } from "../touch";
 
 const col = createColumnHelper<PoolPlayer>();
 
@@ -25,6 +26,14 @@ const FIELDS: { key: NumField; label: string; showdownOnly?: boolean }[] = [
   { key: "dvp_rank", label: "DvP" }, { key: "implied_opp_total", label: "Opp implied" },
   { key: "cpt_ownership", label: "CPT own%", showdownOnly: true },
 ];
+// Phone: the numbers come right after the pinned name; Pos/Tm/Opp are printed
+// under the name and their (still sortable) columns move to the end.
+const PHONE_ORDER = ["view", "lock", "excl", "name", "salary", "projection", "floor", "ceiling", "value",
+  "ownership", "cpt_salary", "cpt_ownership", "own_set", "cpt_own_set", "delta", "mult", "dvp_rank",
+  "position", "team", "opponent"];
+/** Per-column cell padding: the icon columns carry their own 36px target on touch. */
+const cellPad = (id: string) => (id === "name" ? "pin px-2 touch:px-1.5"
+  : ["view", "lock", "excl"].includes(id) ? "px-2 touch:px-0" : "px-2 touch:px-1.5");
 const fieldLabel = (k: NumField) => FIELDS.find((f) => f.key === k)?.label ?? k;
 const VIEWS_KEY = "dfs.pool.views";
 
@@ -61,6 +70,12 @@ export default function Pool() {
   // Shift+click range: the last checkbox clicked per kind, and the visible row order.
   const anchor = useRef<{ kind: string; id: number } | null>(null);
   const order = useRef<number[]>([]);
+  // The same range without a Shift key: arm Range, then tap the last box.
+  // The ref is what the memoized cells read; the state draws the button.
+  const rangeRef = useRef(false);
+  const [rangeOn, setRangeOn] = useState(false);
+  const armRange = (on: boolean) => { rangeRef.current = on; setRangeOn(on); };
+  const phone = usePhone();
 
   const setAdj = async (playerId: number, kind: string, value: number | null, on: boolean) => {
     if (on) await api.post(`/api/slates/${slateId}/pool/adjustments`, { player_id: playerId, kind, value });
@@ -79,12 +94,14 @@ export default function Pool() {
     }
   };
 
-  /** Checkbox click. With Shift held, every visible row between the last
+  /** Checkbox click. With Shift held (or Range armed), every visible row between the last
    *  clicked box in this column and this one takes this box's new state. */
   const onBox = (kind: string, id: number, on: boolean, shift: boolean) => {
     const a = anchor.current;
     anchor.current = { kind, id };
-    if (shift && a && a.kind === kind && a.id !== id) {
+    const range = shift || rangeRef.current;
+    if (a?.kind === kind) armRange(false);   // no first box in this column yet: stay armed
+    if (range && a && a.kind === kind && a.id !== id) {
       const i = order.current.indexOf(a.id), j = order.current.indexOf(id);
       if (i >= 0 && j >= 0) {
         const ids = order.current.slice(Math.min(i, j), Math.max(i, j) + 1);
@@ -99,23 +116,28 @@ export default function Pool() {
     col.display({ id: "view", header: "", cell: ({ row }) => (
       <EyeButton onClick={() => setDetail(row.original.player_id)} />
     )}),
-    col.display({ id: "lock", header: "🔒", cell: ({ row }) => {
+    col.display({ id: "lock", header: () => <span className="touch:inline-block touch:w-9 touch:text-center">🔒</span>, cell: ({ row }) => {
       const a = row.original.adjustments;
-      return <input type="checkbox" checked={!!a.lock} title="Lock (Shift+click for a range)"
+      return <BoxTap><input type="checkbox" checked={!!a.lock} title="Lock (Shift+click for a range)"
+        aria-label={`Lock ${row.original.name}`}
         onChange={() => {}} onMouseDown={(e) => e.shiftKey && e.preventDefault()}
-        onClick={(e) => onBox("lock", row.original.player_id, !a.lock, e.shiftKey)} />;
+        onClick={(e) => onBox("lock", row.original.player_id, !a.lock, e.shiftKey)} /></BoxTap>;
     }}),
-    col.display({ id: "excl", header: "✕", cell: ({ row }) => {
+    col.display({ id: "excl", header: () => <span className="touch:inline-block touch:w-9 touch:text-center">✕</span>, cell: ({ row }) => {
       const a = row.original.adjustments;
-      return <input type="checkbox" checked={!!a.exclude} title="Exclude (Shift+click for a range)"
+      return <BoxTap><input type="checkbox" checked={!!a.exclude} title="Exclude (Shift+click for a range)"
+        aria-label={`Exclude ${row.original.name}`}
         onChange={() => {}} onMouseDown={(e) => e.shiftKey && e.preventDefault()}
-        onClick={(e) => onBox("exclude", row.original.player_id, !a.exclude, e.shiftKey)} />;
+        onClick={(e) => onBox("exclude", row.original.player_id, !a.exclude, e.shiftKey)} /></BoxTap>;
     }}),
     col.accessor("name", { header: "Player", cell: (c) => (
-      <PlayerHover player={c.row.original} profile={profiles[c.row.original.player_id]}
-        className={`cursor-help ${c.row.original.adjustments.exclude ? "line-through text-[var(--dim)]" : ""}`}>
+      <PlayerHover tapOpens player={c.row.original} profile={profiles[c.row.original.player_id]}
+        className={`inline-block max-md:w-max max-md:max-w-[44vw] max-md:whitespace-normal max-md:py-1 cursor-help ${c.row.original.adjustments.exclude ? "line-through text-[var(--dim)]" : ""}`}>
         {c.getValue()}
-        {c.row.original.status && <span className="ml-1 text-[var(--down)] text-[10px]">{c.row.original.status}</span>}
+        {c.row.original.status && <span className="ml-1 text-[var(--down)] text-mini">{c.row.original.status}</span>}
+        <span className="md:hidden block text-mini text-[var(--dim)]">
+          {c.row.original.position} · {c.row.original.team} v {c.row.original.opponent}
+        </span>
       </PlayerHover>
     )}),
     col.accessor("position", { header: "Pos" }),
@@ -220,24 +242,26 @@ export default function Pool() {
   const [viewSel, setViewSel] = useState("");
 
   const table = useReactTable({
-    data, columns, state: { sorting }, onSortingChange: setSorting,
+    data, columns, state: { sorting, columnOrder: phone ? PHONE_ORDER : [] }, onSortingChange: setSorting,
     getCoreRowModel: getCoreRowModel(), getSortedRowModel: getSortedRowModel(),
   });
   order.current = table.getRowModel().rows.map((r) => r.original.player_id);
 
   return (
     <div className="space-y-3">
-      <div className="flex gap-2 items-center">
-        <h1 className="eyebrow">Player pool</h1>
-        <div className="ml-auto flex gap-2">
+      <div className="flex gap-2 items-center max-md:flex-wrap">
+        <h1 className="eyebrow max-md:w-full">Player pool</h1>
+        <div className="ml-auto flex gap-2 max-md:w-full max-md:flex-wrap max-md:gap-1">
           {(showdown ? ["ALL", "QB", "RB", "WR", "TE", "K", "DST"] : ["ALL", "QB", "RB", "WR", "TE", "DST"]).map((p) => (
             <button key={p} onClick={() => setPos(p)}
-              className={`px-2 py-1 rounded text-xs ${pos === p ? "bg-[var(--raised)]" : "text-[var(--dim)]"}`}>{p}</button>
+              className={`px-2 py-1 max-md:flex-1 rounded text-xs ${pos === p ? "bg-[var(--raised)]" : "text-[var(--dim)]"}`}>{p}</button>
           ))}
-          <input placeholder="Search name / team" value={q} onChange={(e) => setQ(e.target.value)} className="w-44" />
+          <input {...nameInput} placeholder="Search name / team" value={q} onChange={(e) => setQ(e.target.value)}
+            className="w-44 max-md:w-full max-md:order-first" />
         </div>
       </div>
-      <div className="flex flex-wrap gap-x-3 gap-y-1 items-center text-xs">
+      {/* phone: one row that swipes, so 24 team buttons do not push the table down */}
+      <div className="flex flex-wrap gap-x-3 gap-y-1 items-center text-xs max-md:flex-nowrap max-md:overflow-x-auto max-md:-mx-3 max-md:px-3">
         <span className="eyebrow">Teams</span>
         {teamChips.map(({ game, teams: ts }) => (
           <span key={game} className="flex gap-0.5">
@@ -274,7 +298,7 @@ export default function Pool() {
         </select>
         {filtered && <Btn kind="ghost" onClick={clearFilters}>Clear filters</Btn>}
         <span className="ml-auto flex gap-1 items-center">
-          <select value={viewSel} onChange={(e) => { setViewSel(e.target.value); applyView(e.target.value); }}>
+          <select aria-label="Saved filters" value={viewSel} onChange={(e) => { setViewSel(e.target.value); applyView(e.target.value); }}>
             <option value="">Saved filters…</option>
             {views.map((v) => <option key={v.name} value={v.name}>{v.name}</option>)}
           </select>
@@ -283,7 +307,7 @@ export default function Pool() {
         </span>
       </div>
       {filtered && (
-        <div className="flex gap-2 items-center text-xs">
+        <div className="flex gap-2 items-center max-md:flex-wrap text-xs">
           <Btn kind="danger" disabled={busy || !toExclude.length}
             onClick={() => setBulk(toExclude, "exclude", true, `bulk: ${filterNote || "filtered"}`)}>
             Exclude {toExclude.length} shown
@@ -300,14 +324,21 @@ export default function Pool() {
           Floors and ceilings appear after the sims matrix is built (Overview → Simulate).
         </div>
       )}
-      <div className="panel overflow-auto max-h-[75vh]">
+      <div className="hidden touch:flex items-center gap-3 text-small text-[var(--dim)]">
+        <button aria-pressed={rangeOn} onClick={() => armRange(!rangeOn)}
+          className={`shrink-0 px-3 rounded border text-[13px] ${rangeOn
+            ? "border-[var(--ink)] text-[var(--ink)] bg-[var(--raised)]" : "border-[var(--line)]"}`}>Range</button>
+        {rangeOn ? "Now tap the last 🔒 or ✕ box of the range."
+          : "To set several at once: tap a 🔒 or ✕ box, tap Range, then tap the last box."}
+      </div>
+      <div className="panel overflow-auto max-h-[75dvh]">
         <table className="w-full">
           <thead className="sticky top-0 bg-[var(--panel)]">
             {table.getHeaderGroups().map((hg) => (
               <tr key={hg.id} className="border-b hairline">
                 {hg.headers.map((h) => (
                   <th key={h.id} onClick={h.column.getToggleSortingHandler()}
-                    className="px-2 py-1.5 text-left text-[10px] uppercase tracking-wider text-[var(--dim)] cursor-pointer select-none whitespace-nowrap">
+                    className={`${cellPad(h.column.id)} py-1.5 touch:py-3 text-left text-mini uppercase tracking-wider text-[var(--dim)] cursor-pointer select-none whitespace-nowrap`}>
                     {flexRender(h.column.columnDef.header, h.getContext())}
                     {{ asc: " ↑", desc: " ↓" }[h.column.getIsSorted() as string] ?? ""}
                   </th>
@@ -319,7 +350,7 @@ export default function Pool() {
             {table.getRowModel().rows.map((r) => (
               <tr key={r.id} className="border-b hairline hover:bg-[var(--raised)]">
                 {r.getVisibleCells().map((c) => (
-                  <td key={c.id} className="px-2 py-1 whitespace-nowrap">
+                  <td key={c.id} className={`${cellPad(c.column.id)} py-1 touch:py-0.5 whitespace-nowrap`}>
                     {flexRender(c.column.columnDef.cell, c.getContext())}
                   </td>
                 ))}
@@ -329,8 +360,8 @@ export default function Pool() {
         </table>
       </div>
       <PlayerDrawer playerId={detail} slateId={slateId} onClose={() => setDetail(null)} />
-      <div className="text-[11px] text-[var(--dim)]">
-        {data.length} of {all.length} players · {nExcluded} excluded · Shift+click a 🔒 or ✕ box to set the range since the last one you clicked · Δ adds points, × multiplies the projection. Both persist for this slate.
+      <div className="text-small text-[var(--dim)]">
+        {data.length} of {all.length} players · {nExcluded} excluded · <span className="touch:hidden">Shift+click a 🔒 or ✕ box to set the range since the last one you clicked</span><span className="hidden touch:inline">Tap a name for the usage card</span> · Δ adds points, × multiplies the projection. Both persist for this slate.
         {showdown && " Captain projections are 1.5x these; lock and exclude cover both slots."}
       </div>
     </div>

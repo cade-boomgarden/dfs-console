@@ -10,6 +10,16 @@
 @import "@fontsource/atkinson-hyperlegible-mono/500.css";
 @import "@fontsource/atkinson-hyperlegible-mono/700.css";
 
+/* touch: = the main pointer is a finger. Width picks the layout; this picks
+   the sizing, so a narrow desktop window keeps its density. */
+@custom-variant touch (@media (pointer: coarse));
+
+@theme {
+  --text-micro: 9px;
+  --text-mini: 10px;
+  --text-small: 11px;
+}
+
 :root {
   /* Monochrome ramp. Meaning is carried by luminance, weight, and glyph --
      never by hue -- so nothing depends on colour discrimination. */
@@ -31,6 +41,7 @@
 
   --font-ui: "Atkinson Hyperlegible", ui-sans-serif, system-ui, sans-serif;
   --font-num: "Atkinson Hyperlegible Mono", ui-monospace, monospace;
+  --num-size: 12px;
 }
 
 html, body, #root { height: 100%; }
@@ -46,11 +57,11 @@ body {
 .num, table, input[type="number"] {
   font-family: var(--font-num);
   font-variant-numeric: tabular-nums;
-  font-size: 12px;
+  font-size: var(--num-size);
 }
 
 .eyebrow {
-  font-size: 10px;
+  font-size: var(--text-mini);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--dim);
@@ -74,6 +85,31 @@ input, select {
 input:focus-visible, select:focus-visible, button:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
+}
+
+/* Column that stays put while the rest of a wide table scrolls sideways.
+   Opaque, or the scrolling cells show through it. */
+.pin { position: sticky; left: 0; z-index: 1; background: var(--panel); background-clip: padding-box; }
+tr[data-selected] > .pin { background: var(--raised); }
+@media (hover: hover) { tr:hover > .pin { background: var(--raised); } }
+thead .pin { z-index: 2; }
+thead tr:hover > .pin { background: var(--panel); }
+
+@layer base {
+  @media (pointer: coarse) {
+    /* a layer, so a utility can still opt out */
+    button, select, [role="button"], input:not([type="checkbox"]) { min-height: 40px; }
+    button, [role="button"] { min-width: 40px; }
+    input[type="checkbox"] { width: 20px; height: 20px; }
+  }
+}
+@media (pointer: coarse) {
+  :root { --text-micro: 11px; --text-mini: 11px; --text-small: 12px; --num-size: 13px; }
+  body { font-size: 14px; }
+  /* iOS zooms the page when a focused field is under 16px */
+  input, select, input[type="number"] { font-size: 16px; }
+  /* a hold shows the tooltip or usage card, not the text-selection menu */
+  [title], .hold { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -70,7 +70,7 @@ export default function Slates() {
     <div className="space-y-4">
       <h1 className="eyebrow">Slates</h1>
 
-      <section className="panel p-4 space-y-3">
+      <section className="panel p-3 md:p-4 space-y-3">
         <div className="flex items-end gap-3 flex-wrap">
           <Field label="Season">
             <input type="number" className="w-24" value={season}
@@ -100,7 +100,7 @@ export default function Slates() {
             Refresh player profiles
           </Btn>
         </div>
-        <div className="text-[11px] num text-[var(--dim)]">
+        <div className="text-small num text-[var(--dim)]">
           {profiles.data?.season
             ? <>Profiles as of <span className="text-[var(--ink)]">{profiles.data.season} wk{profiles.data.week}</span>
                 {" "}· {profiles.data.profiles.toLocaleString()} players
@@ -108,7 +108,7 @@ export default function Slates() {
                 {profiles.data.season === season && profiles.data.week === week ? "" : " · refresh for this week"}</>
             : "No player profiles yet. Refresh to build them."}
         </div>
-        <div className="text-[11px] text-[var(--dim)] max-w-2xl">
+        <div className="text-small text-[var(--dim)] max-w-2xl">
           Season and week are guessed from today's date and are worth checking —
           FantasyPros answers a wrong week with a well-formed payload for the wrong
           week, and an omitted week with season-long totals. The slate itself is
@@ -126,13 +126,13 @@ export default function Slates() {
           <Progress value={profJob.progress} message={`profiles — ${profJob.message}`} />
         )}
         {profJob?.status === "done" && profJob.message && (
-          <div className="text-[11px] text-[var(--ink)]">{profJob.message}</div>
+          <div className="text-small text-[var(--ink)]">{profJob.message}</div>
         )}
         {job?.status === "done" && job.message && (
-          <div className="text-[11px] text-[var(--ink)]">{job.message}</div>
+          <div className="text-small text-[var(--ink)]">{job.message}</div>
         )}
         {error && (
-          <pre className="text-[11px] text-[var(--ink)] whitespace-pre-wrap max-h-40 overflow-auto
+          <pre className="text-small text-[var(--ink)] whitespace-pre-wrap max-h-40 overflow-auto
                           border-l-2 border-[var(--line)] pl-2">{error}</pre>
         )}
       </section>
@@ -142,7 +142,7 @@ export default function Slates() {
       <div className="panel divide-y divide-[var(--line)]">
         {slates.data?.map((s) => (
           <Link key={s.id} to={`/slate/${s.id}`}
-            className="flex items-center gap-4 px-4 py-3 hover:bg-[var(--raised)]">
+            className="flex items-center gap-4 max-md:flex-wrap max-md:gap-y-1 px-4 py-3 hover:bg-[var(--raised)]">
             <div className="font-bold">{s.name || `Draft group ${s.draft_group_id}`}</div>
             {s.slate_type === "showdown" && <Badge tone="amber">Showdown</Badge>}
             <div className="text-[var(--dim)] num">DG {s.draft_group_id}</div>

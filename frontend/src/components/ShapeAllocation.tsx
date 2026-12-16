@@ -32,31 +32,31 @@ export function ShapeAllocation({ value, onChange }: {
     <div className="space-y-2">
       <div className="flex items-baseline gap-3 flex-wrap">
         <span className="eyebrow">Stack shape allocation</span>
-        <span className="text-[10px] text-[var(--dim)]">
+        <span className="text-mini text-[var(--dim)]">
           relative weights, normalised to the target mix — 0 excludes a shape entirely
         </span>
         <span className="ml-auto flex gap-3">
-          <button type="button" className="text-[10px] text-[var(--dim)] hover:text-[var(--ink)]"
+          <button type="button" className="text-mini text-[var(--dim)] hover:text-[var(--ink)]"
             onClick={() => onChange({ ...MODEL_DEFAULT })}>reset to model</button>
-          <button type="button" className="text-[10px] text-[var(--dim)] hover:text-[var(--ink)]"
+          <button type="button" className="text-mini text-[var(--dim)] hover:text-[var(--ink)]"
             onClick={() => onChange(Object.fromEntries(SHAPES.map((s) => [s.key, 0])))}>clear</button>
         </span>
       </div>
       <table className="w-full">
         <thead>
           <tr>
-            <th className="text-left text-[10px] uppercase tracking-wider text-[var(--dim)] px-1 py-1">
+            <th className="text-left text-mini uppercase tracking-wider text-[var(--dim)] px-1 py-1">
               QB teammates
             </th>
             {["no bringback", "1 bringback", "2 bringback"].map((h) => (
-              <th key={h} className="text-[10px] uppercase tracking-wider text-[var(--dim)] px-1 py-1">{h}</th>
+              <th key={h} className="text-mini uppercase tracking-wider text-[var(--dim)] px-1 py-1">{h}</th>
             ))}
           </tr>
         </thead>
         <tbody>
           {[0, 1, 2, 3].map((t) => (
             <tr key={t}>
-              <td className="px-1 py-1 text-[11px] text-[var(--dim)] whitespace-nowrap">
+              <td className="px-1 max-sm:pl-0 py-1 text-small text-[var(--dim)] sm:whitespace-nowrap">
                 {["+0 (naked)", "+1", "+2", "+3"][t]}
               </td>
               {[0, 1, 2].map((b) => {
@@ -64,15 +64,16 @@ export function ShapeAllocation({ value, onChange }: {
                 const label = SHAPES.find((s) => s.key === k)!.label;
                 const p = pct(k);
                 return (
-                  <td key={b} className="px-1 py-1">
-                    <div className={`rounded border px-2 py-1 ${p > 0 ? "border-[var(--line)]" : "border-transparent opacity-40"}`}>
-                      <div className="flex items-center gap-2">
-                        <input type="number" min={0} step={1} value={value[k] ?? 0}
+                  <td key={b} className="px-1 py-1 max-sm:align-top max-sm:w-[27%] max-sm:px-0.5">
+                    <div className={`rounded border px-2 max-sm:px-1.5 py-1 ${p > 0 ? "border-[var(--line)]" : "border-transparent opacity-40"}`}>
+                      <div className="flex items-center gap-2 max-sm:gap-1 max-sm:flex-wrap">
+                        <input type="number" min={0} step={1} value={value[k] ?? 0} aria-label={label}
                           onChange={(e) => set(k, Number(e.target.value))}
-                          className="w-14 px-1 py-0.5 text-right" />
-                        <span className="num text-[11px] w-10 text-right">{num(p, 0)}%</span>
+                          className="w-14 max-sm:w-full px-1 py-0.5 text-right" />
+                        <span className="num text-small w-10 text-right">{num(p, 0)}%</span>
                       </div>
-                      <div className="text-[9px] text-[var(--dim)] mt-0.5 truncate">{label}</div>
+                      {/* zero-width spaces let a phone break the name at its underscores */}
+                      <div className="text-micro text-[var(--dim)] mt-0.5 sm:truncate max-sm:leading-tight">{label.replace(/_/g, "_\u200b")}</div>
                     </div>
                   </td>
                 );
@@ -110,18 +111,18 @@ export function SplitAllocation({ value, onChange }: {
     <div className="space-y-2">
       <div className="flex items-baseline gap-3 flex-wrap">
         <span className="eyebrow">Team split allocation</span>
-        <span className="text-[10px] text-[var(--dim)]">
+        <span className="text-mini text-[var(--dim)]">
           players from the captain's team – the other team, captain included · relative weights,
           normalised to the target mix · 0 excludes a split
         </span>
         <span className="ml-auto flex gap-3">
-          <button type="button" className="text-[10px] text-[var(--dim)] hover:text-[var(--ink)]"
+          <button type="button" className="text-mini text-[var(--dim)] hover:text-[var(--ink)]"
             onClick={() => onChange({ ...SPLIT_DEFAULT })}>even mix</button>
-          <button type="button" className="text-[10px] text-[var(--dim)] hover:text-[var(--ink)]"
+          <button type="button" className="text-mini text-[var(--dim)] hover:text-[var(--ink)]"
             onClick={() => onChange(Object.fromEntries(SPLITS.map((k) => [k, 0])))}>clear</button>
         </span>
       </div>
-      <div className="grid grid-cols-5 gap-2">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
         {SPLITS.map((k) => {
           const p = pct(k);
           return (
@@ -132,9 +133,9 @@ export function SplitAllocation({ value, onChange }: {
                 <input type="number" min={0} step={1} value={value[k] ?? 0}
                   onChange={(e) => onChange({ ...value, [k]: Math.max(0, Number(e.target.value)) })}
                   className="w-14 px-1 py-0.5 text-right" />
-                <span className="num text-[11px] w-10 text-right">{num(p, 0)}%</span>
+                <span className="num text-small w-10 text-right">{num(p, 0)}%</span>
               </div>
-              <div className="text-[9px] text-[var(--dim)] mt-0.5 truncate">{SPLIT_HINT[k]}</div>
+              <div className="text-micro text-[var(--dim)] mt-0.5 sm:truncate">{SPLIT_HINT[k]}</div>
             </div>
           );
         })}
